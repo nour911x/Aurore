@@ -101,6 +101,12 @@ Chaque décision : le problème, le choix, ce qu'il coûte. Le détail de chaque
 - **Alternative écartée** : des liens vers les pages de produits d'une boutique. Ils cassent dès que la boutique change son catalogue, et choisir une enseigne n'est pas notre rôle. Le lien ouvre donc une recherche de produit, toujours valide.
 - **Coût** : les prix sont indicatifs (des prix moyens de location pour une journée) et ne remplacent pas un devis.
 
+## 13 quater. Sans espace prestataire
+
+- **Problème** : la page Prestataires (le carnet) et la vue Prestataire (son espace en lecture seule, ouvert par un lien privé) alourdissaient le menu sans servir le cœur du projet.
+- **Choix** : on retire la page et la vue. Les documents du dossier passent dans **Budget & devis**, les conflits « réservé deux fois » mènent aux devis du dossier, et les liens privés ne se créent plus que pour les clients. Un ancien lien prestataire affiche « lien invalide ».
+- **Reste à décider en groupe** : les données des prestataires restent dans le métier (devis, factures, rendez-vous « avec », conflits de l'accueil, outils de l'IA, partage des allergies au traiteur). On choisira ensemble ce qu'on garde.
+
 ## 14. Images du moodboard avec Openverse
 
 - **Problème** : le moodboard n'avait que du texte et des couleurs ; les services de génération d'images et l'API Pinterest sont payants ou fermés.

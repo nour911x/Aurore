@@ -1,7 +1,7 @@
 import re
 from datetime import date
 
-from config.profils import CLIENTS, ORGANISATEUR, PRESTATAIRE
+from config.profils import CLIENTS, ORGANISATEUR
 
 
 PARTICULES = {"de", "du", "des", "d", "la", "le", "van", "von", "der", "den", "di", "da", "del", "dos"}
@@ -22,10 +22,6 @@ ACCUEILS = {
     CLIENTS: (
         "Bienvenue dans votre espace.",
         "Rendez-vous, budget et invitations : suivez la préparation de votre événement."
-    ),
-    PRESTATAIRE: (
-        "Sur quel événement travaillez-vous ?",
-        "Rendez-vous, devis et informations utiles à votre prestation."
     )
 }
 
@@ -136,10 +132,10 @@ def pluriel(nombre: float, singulier: str, forme_plurielle: str | None = None) -
 
 PAGES_SANS_DOSSIER = {"accueil", "liste_clients", "statistiques"}
 
-# Pages du menu quand aucun client n'est ouvert. « Prestataires » y montre alors tout le carnet commun.
-PAGES_GLOBALES = ["accueil", "liste_clients", "prestataires", "statistiques"]
+# Pages du menu quand aucun client n'est ouvert
+PAGES_GLOBALES = ["accueil", "liste_clients", "statistiques"]
 
-LIBELLES_PROFIL = {ORGANISATEUR: "Organisateur", CLIENTS: "Clients", PRESTATAIRE: "Prestataire"}
+LIBELLES_PROFIL = {ORGANISATEUR: "Organisateur", CLIENTS: "Clients"}
 
 ONGLETS = {
     "accueil": ":material/home: Accueil",
@@ -148,17 +144,13 @@ ONGLETS = {
     "messages": ":material/mail: Messages",
     "fiche": ":material/folder_shared: Fiche client",
     "planning": ":material/event: Planning",
-    "prestataires": ":material/handshake: Prestataires",
     "budget": ":material/payments: Budget & devis",
     "invites": ":material/groups: Invités",
     "inspiration": ":material/palette: Inspiration & galerie",
     "discussion": ":material/chat: Discussion",
-    "evenement": ":material/celebration: L'événement",
     "recap": ":material/folder_shared: Notre événement",
     "budget_client": ":material/payments: Budget",
-    "invitations": ":material/mail: Invitations",
-    "agenda_prestataire": ":material/event: Mes rendez-vous",
-    "devis_prestataire": ":material/request_quote: Devis & factures"
+    "invitations": ":material/mail: Invitations"
 }
 
 LIBELLES_SECTIONS = {
@@ -168,7 +160,6 @@ LIBELLES_SECTIONS = {
     "deroule": ":material/schedule: Déroulé du jour J",
     "plan_salle": ":material/table_restaurant: Plan de salle",
     "salle_3d": ":material/view_in_ar: Salle 3D",
-    "prestataires": ":material/handshake: Carnet",
     "documents": ":material/description: Documents",
     "budget": ":material/payments: Budget",
     "devis": ":material/request_quote: Devis",
@@ -194,16 +185,9 @@ RACCOURCIS_CLIENTS = [
     ("invites", ":material/groups:", "Réponses des invités", "Combien d'invités ont répondu ?")
 ]
 
-RACCOURCIS_PRESTATAIRE = [
-    ("agenda", ":material/calendar_month:", "Mes rendez-vous", "Quels sont mes prochains rendez-vous pour cet événement ?"),
-    ("couverts", ":material/restaurant:", "Couverts et allergies", "Combien de couverts, quels régimes et quelles allergies ?"),
-    ("devis", ":material/request_quote:", "Préparer un devis", "Aide-moi à préparer mon devis pour cet événement.")
-]
-
 TEXTES_INDICATIFS = {
     ORGANISATEUR: "Que puis-je faire pour vous ? (ex : ajoute une dégustation jeudi à 14h)",
-    CLIENTS: "Parlez-moi de votre événement ! (ex : où en est notre budget ?)",
-    PRESTATAIRE: "Que puis-je faire pour vous ? (ex : combien de couverts végétariens ?)"
+    CLIENTS: "Parlez-moi de votre événement ! (ex : où en est notre budget ?)"
 }
 
 NOTES_DEVIS ="Acompte à régler à la signature, solde au plus tard le jour de l'événement."
@@ -217,5 +201,3 @@ CHAMPS_LISTES = {
 }
 
 SOURCES_ECHANGE = ["Rendez-vous", "Appel", "Message", "Email", "Autre"]
-
-CHAMPS_DOSSIER_PRESTATAIRE = {"date": "Date", "lieu": "Lieu", "nombre_invites": "Invités"}

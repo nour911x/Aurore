@@ -10,7 +10,7 @@ from config.evenements import (
     champs_du_type,
     type_du_dossier,
 )
-from config.profils import CLIENTS, ORGANISATEUR, PRESTATAIRE
+from config.profils import CLIENTS, ORGANISATEUR
 from donnees.dossiers import creer as creer_dossier
 from metier.accueil import heure_lisible
 from metier.invites import GROUPES, REGIMES, STATUTS_INVITE
@@ -29,8 +29,7 @@ OUI_NON = {AUCUN: None, "Oui": True, "Non": False}
 SECTIONS = {
     "messages": ["discussion", "a_envoyer"],
     "planning": ["agenda", "deroule", "plan_salle", "salle_3d"],
-    "prestataires": ["prestataires", "documents"],
-    "budget": ["budget", "devis"],
+    "budget": ["budget", "devis", "documents"],
     "inspiration": ["moodboard", "adresses", "photos", "droit_image", "avis", "instagram"]
 }
 
@@ -42,7 +41,7 @@ SECTIONS_ACTIVES = {
 }
 
 
-PROFILS_ACTIFS = {CLIENTS: features.CLIENT_PORTAL, PRESTATAIRE: features.VENDOR_PORTAL}
+PROFILS_ACTIFS = {ORGANISATEUR: True, CLIENTS: features.CLIENT_PORTAL}
 
 
 INFOS_PAR_CATEGORIE = {
@@ -67,10 +66,9 @@ CONFIG_COLONNES_DEROULE = {
 
 ESPACES = {
     ORGANISATEUR: [
-        "accueil", "liste_clients", "messages", "fiche", "planning", "prestataires", "budget", "invites", "inspiration", "statistiques"
+        "accueil", "liste_clients", "messages", "fiche", "planning", "budget", "invites", "inspiration", "statistiques"
     ],
-    CLIENTS: ["recap", "budget_client", "invitations", "discussion"],
-    PRESTATAIRE: ["discussion", "evenement", "agenda_prestataire", "devis_prestataire"]
+    CLIENTS: ["recap", "budget_client", "invitations", "discussion"]
 }
 
 

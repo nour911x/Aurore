@@ -4,7 +4,7 @@ import os
 import streamlit as st
 from dotenv import load_dotenv
 
-from config.profils import CLIENTS, ORGANISATEUR, PRESTATAIRE
+from config.profils import CLIENTS, ORGANISATEUR
 from donnees.dossiers import emplacement_acces
 from metier.acces import Acces, LiensAcces, Tentatives, verifier
 from metier.devis import date_lisible
@@ -81,31 +81,14 @@ class VueConnexion(Vue):
             st.rerun()
 
 
-    def nom_du_lien(self, lien):
-        if lien["profil"] == CLIENTS:
-            return "Clients"
-
-        prestataire = self.ctx.carnet.trouver(lien["prestataire_id"])
-        return prestataire["nom"] if prestataire else "Prestataire retiré du dossier"
-
-
     def afficher_nouveau_lien(self, liens):
-        destinataires = {"Clients": None} if PROFILS_ACTIFS[CLIENTS] else {}
-
-        if PROFILS_ACTIFS[PRESTATAIRE]:
-            destinataires |= {f"{prestataire['nom']} (prestataire)": prestataire["id"] for prestataire in self.ctx.carnet.prestataires}
-
-        if not destinataires:
+        if not PROFILS_ACTIFS[CLIENTS]:
             return
 
-        with st.form("form_lien"):
-            choix = st.selectbox("Pour", list(destinataires))
+        if not st.button("Créer un lien privé pour les clients", icon=":material/add_link:"):
+            return
 
-            if not st.form_submit_button("Créer un lien privé", icon=":material/add_link:"):
-                return
-
-        prestataire_id = destinataires[choix]
-        jeton = liens.creer(PRESTATAIRE if prestataire_id else CLIENTS, self.ctx.dossier_id, prestataire_id)
+        jeton = liens.creer(CLIENTS, self.ctx.dossier_id)
         st.warning("Copiez ce lien maintenant : il ne sera plus affiché. Toute personne qui l'a peut voir cet espace.", icon=":material/key:")
         st.code(adresse_du_lien(jeton), language=None)
 
@@ -113,12 +96,13 @@ class VueConnexion(Vue):
     def afficher_acces_prives(self):
         liens = LiensAcces(emplacement_acces())
 
-        with st.expander("Liens privés (clients et prestataires)", icon=":material/link:"):
+        with st.expander("Liens privés des clients", icon=":material/link:"):
             self.afficher_nouveau_lien(liens)
 
-            for lien in liens.du_dossier(self.ctx.dossier_id):
+            # Les anciens liens prestataires ne s'ouvrent plus : seuls ceux des clients comptent
+            for lien in [lien for lien in liens.du_dossier(self.ctx.dossier_id) if lien["profil"] == CLIENTS]:
                 infos, bouton = st.columns([4, 1], vertical_alignment="center")
-                infos.markdown(f"**{self.nom_du_lien(lien)}** · :gray[valable jusqu'au {date_lisible(lien['expire_le'])}]")
+                infos.markdown(f"**Clients** · :gray[valable jusqu'au {date_lisible(lien['expire_le'])}]")
 
                 if bouton.button("Révoquer", icon=":material/link_off:", key=f"revoquer_{lien['id']}"):
                     liens.revoquer(lien["id"])

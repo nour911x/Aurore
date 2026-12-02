@@ -142,17 +142,15 @@ class Contexte:
     def appliquer_lien(self):
         self.profil = self.acces.profil
 
-        if self.profil == PRESTATAIRE:
-            self.prestataire = self.carnet.trouver(self.acces.prestataire_id)
-
 
     def lien_perime(self):
-        return not self.dossier_id or (self.acces.profil == PRESTATAIRE and not self.carnet.trouver(self.acces.prestataire_id))
+        # Les anciens liens donnés aux prestataires ne s'ouvrent plus
+        return not self.dossier_id or self.acces.profil == PRESTATAIRE
 
 
     def interroger_documents(self, question):
         if not self.documents.documents:
-            raise ValueError("Aucun document dans ce dossier. Ajoutez-en dans Prestataires › Documents.")
+            raise ValueError("Aucun document dans ce dossier. Ajoutez-en dans Budget & devis › Documents.")
 
         return ouvrir_rag().interroger(question, self.dossier_id)
 

@@ -12,7 +12,7 @@ from metier.messages import EMETTEUR_AURORE, destinataire_clients, suggestion
 from metier.prestataires import meme_nom
 from textes import NOTES_DEVIS, echeance_texte, montant, noms_clients
 from ui import composants, design
-from ui.commun import COLONNES_DEVIS, CONFIG_COLONNES_DEVIS, FORMAT_DATE, lire_date, ouvrir_onglet
+from ui.commun import COLONNES_DEVIS, CONFIG_COLONNES_DEVIS, FORMAT_DATE, lire_date
 from ui.contexte import Vue
 from ui.messages import VueMessages
 
@@ -308,10 +308,6 @@ class VueBudget(Vue):
         return design.tag_html(f"Conflit : réservé deux fois le {date_lisible(jour)}", "attention", "warning")
 
 
-    def bouton_prestataires(self, cle):
-        st.button("Voir dans Prestataires", icon=":material/storefront:", key=f"conflit_{cle}", on_click=ouvrir_onglet, args=(ORGANISATEUR, "prestataires"))
-
-
     def afficher_devis_form(self, deja_des_devis):
         if self.ctx.prestataire:
             emetteurs = {self.ctx.prestataire["nom"]: self.ctx.prestataire}
@@ -380,7 +376,7 @@ class VueBudget(Vue):
         )
 
 
-    def afficher_actions_devis(self, devis, montants, jour_conflit):
+    def afficher_actions_devis(self, devis, montants):
         numero = devis["numero"]
 
         if devis["statut"] != "Accepté" and st.button("Marquer comme signé", icon=":material/verified:", type="primary", key=f"signer_{numero}"):
@@ -391,9 +387,6 @@ class VueBudget(Vue):
             contexte = {**devis, "totaux": montants}
             destinataire = destinataire_clients(self.ctx.fiche_evenement.donnees)
             VueMessages(self.ctx).rediger(suggestion(f"envoi_devis_{numero}", "envoi_devis", destinataire, contexte))
-
-        if jour_conflit:
-            self.bouton_prestataires(numero)
 
         self.afficher_pdf_devis(devis)
 
@@ -433,7 +426,7 @@ class VueBudget(Vue):
 
             with st.container(key=f"devis-actions-{numero}", horizontal=True):
                 if profil == ORGANISATEUR:
-                    self.afficher_actions_devis(devis, montants, jour_conflit)
+                    self.afficher_actions_devis(devis, montants)
                 else:
                     self.afficher_pdf_devis(devis)
 
@@ -463,10 +456,6 @@ class VueBudget(Vue):
                         "Ajouter un devis", icon=":material/upload:", key=f"ajouter_devis_{index}",
                         on_click=self.preparer_devis, args=(prestataire["nom"],)
                     )
-
-                    if jour_conflit:
-                        self.bouton_prestataires(f"attendu_{index}")
-
 
     def afficher_devis(self, profil):
         devis_visibles = [

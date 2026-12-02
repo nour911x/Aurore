@@ -1,6 +1,5 @@
 import io
 from datetime import date
-from html import escape
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -25,7 +24,7 @@ from metier.invites import ListeInvites, nouvel_invite
 from metier.jour_j import JourJ, creer_tables
 from metier.prestataires import Annuaire, Carnet
 from metier.salle import tables_necessaires
-from textes import LIBELLES_PROFIL, LIBELLES_SECTIONS, ONGLETS, PAGES_SANS_DOSSIER
+from textes import ERREUR_LIEN, LIBELLES_PROFIL, LIBELLES_SECTIONS, ONGLETS, PAGES_SANS_DOSSIER
 from ui.commun import ESPACES
 from ui.commun import pages_du_menu as menu_attendu
 from ui.design import sans_icone
@@ -139,11 +138,9 @@ def test_chaque_ecran_s_affiche_avec_des_donnees(profil, onglet, section):
     assert not page.exception
 
 
-@pytest.mark.parametrize("profil", [CLIENTS, PRESTATAIRE])
-def test_un_lien_impose_sa_vue_et_son_dossier(profil):
-    dossier_id, carnet = dossier_avec_prestataires()
-    prestataire = carnet.prestataires[0]["id"] if profil == PRESTATAIRE else None
-    jeton = LiensAcces(emplacement_acces()).creer(profil, dossier_id, prestataire)
+def test_un_lien_client_impose_sa_vue_et_son_dossier():
+    dossier_id, _ = dossier_avec_prestataires()
+    jeton = LiensAcces(emplacement_acces()).creer(CLIENTS, dossier_id)
     page = AppTest.from_file(APP, default_timeout=60)
     page.query_params["acces"] = jeton
     page.query_params["profil"] = "Organisateur"
@@ -151,52 +148,21 @@ def test_un_lien_impose_sa_vue_et_son_dossier(profil):
     page.run()
 
     assert not page.exception
-    assert pages_du_menu(page) == ESPACES[profil]
+    assert pages_du_menu(page) == ESPACES[CLIENTS]
     assert "Nouveau dossier" not in [bouton.label for bouton in page.button]
     assert "Tom" not in " ".join(texte.value for texte in page.markdown)
 
 
-def test_le_prestataire_technique_voit_le_materiel_sans_la_facturation():
-    nouvelle_page().run()
-    dossier = next(
-        dossier for dossier in lister() if dossier["noms"] == "Claire Dubois"
-    )
-    carnet = Carnet(
-        Annuaire(emplacement_annuaire()),
-        emplacement(dossier["id"], NOM_SELECTION)
-    )
-    studio = next(
-        prestataire for prestataire in carnet.prestataires
-        if prestataire["nom"] == "Studio Lumen"
-    )
-    jeton = LiensAcces(emplacement_acces()).creer(
-        PRESTATAIRE, dossier["id"], studio["id"]
-    )
+def test_un_ancien_lien_prestataire_ne_s_ouvre_plus():
+    dossier_id, carnet = dossier_avec_prestataires()
+    jeton = LiensAcces(emplacement_acces()).creer(PRESTATAIRE, dossier_id, carnet.prestataires[0]["id"])
     page = AppTest.from_file(APP, default_timeout=60)
     page.query_params["acces"] = jeton
     page.run()
-    textes = " ".join(texte.value for texte in page.markdown)
 
     assert not page.exception
-    assert "Matériel technique" in textes and "micros sans fil" in textes
-    assert "bon de commande" not in textes
-
-
-def test_l_imprimeur_voit_les_noms_par_table_sans_les_regimes():
-    dossier_id, carnet = dossier_avec_prestataires()
-    remplir(dossier_id)
-    imprimeur = carnet.ajouter_prestataire("Encre & Papier", "Papeterie / Imprimeur", "", "", "", "", 0, None, "")
-    page = AppTest.from_file(APP, default_timeout=60)
-    page.query_params["acces"] = LiensAcces(emplacement_acces()).creer(PRESTATAIRE, dossier_id, imprimeur)
-    page.session_state[f"onglets_{PRESTATAIRE}"] = ONGLETS["evenement"]
-    page.run()
-    tableaux = " ".join(str(tableau.value) for tableau in page.dataframe)
-    textes = " ".join(texte.value for texte in page.markdown) + tableaux
-
-    assert not page.exception
-    assert "Paul Martin (+1)" in tableaux and "Table 1" in tableaux and "Zoé" in tableaux
-    assert "Végan" not in textes and "noix" not in textes
-    assert "Télécharger la liste (Excel, CSV)" in [bouton.label for bouton in page.get("download_button")]
+    assert [erreur.value for erreur in page.error] == [ERREUR_LIEN]
+    assert not pages_du_menu(page)
 
 
 def test_modifier_la_fiche_est_enregistre():
@@ -317,7 +283,7 @@ def test_creer_puis_revoquer_un_lien_prive():
     page, dossier_id = ecran_du_mariage(onglet="fiche")
     page.run()
     avant = {lien["id"] for lien in LiensAcces(emplacement_acces()).du_dossier(dossier_id)}
-    bouton(page, "Créer un lien privé").click().run()
+    bouton(page, "Créer un lien privé pour les clients").click().run()
     nouveau = next(lien["id"] for lien in LiensAcces(emplacement_acces()).du_dossier(dossier_id) if lien["id"] not in avant)
 
     assert "acces=" in page.code[0].value
@@ -327,7 +293,7 @@ def test_creer_puis_revoquer_un_lien_prive():
 
 
 def test_interroger_un_document_affiche_ses_sources(monkeypatch):
-    page, dossier_id = ecran_du_mariage(onglet="prestataires", section="documents")
+    page, dossier_id = ecran_du_mariage(onglet="budget", section="documents")
     documents = Documents(emplacement(dossier_id, "documents_data"), chemin(dossier_id, "documents"))
     documents.ajouter("abc", "contrat.txt", b"Acompte 30 %", 1)
     reponses = [{"question": "Acompte ?", "reponse": "30 %", "sources": [{"document": "contrat.txt", "page": 1, "texte": "Acompte 30 %"}]}]
@@ -530,7 +496,7 @@ def test_au_lancement_aucun_client_n_est_ouvert():
 
     assert not page.exception
     assert page.session_state["dossier_actif"] is None
-    assert pages_du_menu(page) == ["accueil", "liste_clients", "prestataires", "statistiques"]
+    assert pages_du_menu(page) == ["accueil", "liste_clients", "statistiques"]
 
 
 def test_la_page_clients_ouvre_la_fiche_du_client_choisi():
@@ -546,14 +512,14 @@ def test_la_page_clients_ouvre_la_fiche_du_client_choisi():
 
 
 def test_fermer_le_client_revient_aux_pages_globales():
-    page, _ = ecran_du_mariage(onglet="prestataires")
+    page, _ = ecran_du_mariage(onglet="fiche")
     page.run()
     page.button(key="fermer_dossier").click().run()
 
     assert not page.exception
     assert page.session_state["dossier_actif"] is None
-    assert page.session_state["onglets_organisateur"] == ONGLETS["prestataires"]
-    assert pages_du_menu(page) == ["accueil", "liste_clients", "prestataires", "statistiques"]
+    assert page.session_state["onglets_organisateur"] == ONGLETS["accueil"]
+    assert pages_du_menu(page) == ["accueil", "liste_clients", "statistiques"]
 
 
 def test_aller_a_l_accueil_ferme_le_client():
@@ -563,22 +529,6 @@ def test_aller_a_l_accueil_ferme_le_client():
 
     assert not page.exception
     assert page.session_state["dossier_actif"] is None
-
-
-def test_le_carnet_commun_montre_tous_les_prestataires_et_leurs_clients():
-    dossier_id, carnet = dossier_avec_prestataires()
-    prestataire = carnet.prestataires[0]
-    page = nouvelle_page(onglet="prestataires").run()
-    textes = " ".join(texte.value for texte in page.markdown)
-
-    assert not page.exception
-    assert escape(prestataire["nom"]) in textes
-    assert any(bouton.key == f"carnet_{prestataire['id']}_{dossier_id}" for bouton in page.button)
-
-    page.button(key=f"carnet_{prestataire['id']}_{dossier_id}").click().run()
-
-    assert page.session_state["dossier_actif"] == dossier_id
-    assert page.session_state["onglets_organisateur"] == ONGLETS["prestataires"]
 
 
 def test_moodboard_cree_avec_ses_images(monkeypatch):
