@@ -287,19 +287,14 @@ def test_creer_puis_revoquer_un_acces_client():
     assert nouveau not in [lien["id"] for lien in LiensAcces(emplacement_acces()).liens]
 
 
-def test_interroger_un_document_affiche_ses_sources(monkeypatch):
+def test_les_documents_du_dossier_sont_listes():
     page, dossier_id = ecran_du_mariage(onglet="budget", section="documents")
     documents = Documents(emplacement(dossier_id, "documents_data"), chemin(dossier_id, "documents"))
-    documents.ajouter("abc", "contrat.txt", b"Acompte 30 %", 1)
-    reponses = [{"question": "Acompte ?", "reponse": "30 %", "sources": [{"document": "contrat.txt", "page": 1, "texte": "Acompte 30 %"}]}]
-    monkeypatch.setattr("ui.contexte.ouvrir_rag", lambda: SimpleNamespace(interroger=lambda *arguments: reponses))
+    documents.ajouter("abc", "contrat.txt", b"Acompte 30 %")
     page.run()
-    champ(page, "Votre question").set_value("Acompte ?")
-    bouton(page, "Chercher dans les documents").click().run()
 
     assert not page.exception
-    assert "30 %" in [texte.value for texte in page.markdown]
-    assert "contrat.txt, page 1" in [texte.value for texte in page.caption]
+    assert any("contrat.txt" in bloc.body for bloc in page.markdown)
 
 
 def test_choisir_la_salle_puis_placer_le_dj():

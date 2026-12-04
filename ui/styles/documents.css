@@ -1,4 +1,4 @@
-/* Documents du dossier et réponses tirées des documents */
+/* Documents du dossier */
 
 .stApp .docs-intro {
     margin: 0;
@@ -38,32 +38,3 @@
 }
 
 .stApp .st-key-carte-documents [class*="st-key-ligne-document-"]:last-child { box-shadow: none; }
-
-/* Réponse tirée des documents : texte libre signé d'une étincelle dorée */
-
-.stApp [class*="st-key-docs-reponse-"] {
-    gap: 8px;
-    padding: 4px 0 4px 34px;
-    position: relative;
-}
-
-.stApp [class*="st-key-docs-reponse-"]::before {
-    content: "auto_awesome";
-    position: absolute;
-    top: 4px;
-    left: 0;
-    font-family: "Material Symbols Rounded";
-    font-size: 22px;
-    line-height: 1;
-    background-image: var(--dorure);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-}
-
-.stApp .docs-question {
-    margin: 0;
-    color: var(--encre);
-    font-size: 15px;
-    font-weight: 500;
-}

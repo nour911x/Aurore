@@ -16,7 +16,6 @@ from ui.commun import echeance_lisible, heure_rdv, ouvrir_dossier, sans_couleur
 from ui.contexte import Vue
 from ui.discussion import VueDiscussion
 from ui.habillage import nom_evenement, nom_organisateur, salutation
-from ui.index_documents import nettoyer_index
 
 
 PASTILLES_RDV = {"passe": ("Passé", "check"), "en_cours": ("En cours", "radio_button_checked"), "a_venir": ("À venir", "schedule")}
@@ -548,7 +547,6 @@ class VueAccueil(Vue):
     def basculer_demo(self):
         if demo_active():
             retirer_demo()
-            nettoyer_index()
         else:
             creer_demo()
 

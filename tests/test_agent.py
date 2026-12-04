@@ -61,7 +61,7 @@ def jouer(agent, *etapes):
 
 def outils_avec(agenda):
     fiche = SimpleNamespace(infos_sans_historique=lambda: {})
-    return Outils(fiche, agenda, None, None, None, None, None, None, None)
+    return Outils(fiche, agenda, None, None, None, None, None, None)
 
 
 def test_client_groq_a_un_delai_et_reessaie(agent):

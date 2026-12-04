@@ -16,7 +16,7 @@ Application Streamlit, en Python.
 | **Messages** | La discussion avec AURORE et les messages à préparer, relire, valider puis envoyer. |
 | **Fiche client** | Les champs du dossier selon le type d'événement, les consentements RGPD, l'historique des échanges, l'export et la suppression des données. |
 | **Planning** | Les rendez-vous, avec type, confirmation et briefing automatique dans les 24 h ; le déroulé du jour J ; le plan de salle. |
-| **Budget & devis** | Les postes, les factures et leurs échéances ; des devis en PDF qui, une fois acceptés, créent l'acompte et le solde ; les documents du dossier (contrats, devis reçus) que l'on peut interroger. |
+| **Budget & devis** | Les postes, les factures et leurs échéances ; des devis en PDF qui, une fois acceptés, créent l'acompte et le solde ; les documents du dossier (contrats, devis reçus), rangés au même endroit. |
 | **Invités** | La liste (avec l'adresse postale), l'import de contacts avec aperçu, les faire-parts (par message ou par courrier, avec le fichier d'adresses pour l'imprimeur) et le récapitulatif pour le traiteur. |
 | **Inspiration & galerie** | Le moodboard (ambiance, palette, mots-clés et images libres de droits avec leurs crédits), les photos taguées décor / avec personnes, le droit à l'image, les avis. |
 
@@ -157,15 +157,6 @@ Dans **Planning → Salle en 3D**, chaque objet de la salle se loue ou s'achète
 - **La liste d'achats** sous la 3D récapitule tout (article, quantité, prix, total, lien) et donne le total estimé. **Ajouter au budget** crée le poste « Mobilier & décoration de salle » avec ce total.
 - **Le catalogue** (`metier/achats_salle.py`) donne pour chaque article un nom, un prix et une recherche de produit. Le lien ouvre une recherche Google Shopping plutôt qu'une boutique précise : il ne casse pas quand un produit change de page ou de prix.
 
-## Recherche dans les documents (RAG)
-
-Dans **Budget & devis › Documents**, l'organisateur ajoute des contrats ou devis (PDF, TXT, MD) et pose ses questions. La discussion avec AURORE y a aussi accès. Les réponses citent leurs sources et se limitent au dossier ouvert. Au premier usage, le modèle d'embedding (environ 500 Mo) est téléchargé.
-
-1. La demande est découpée en questions atomiques.
-2. Chaque question est vectorisée et comparée aux extraits du dossier (20 plus proches).
-3. Le LLM ne garde que les extraits utiles.
-4. Il répond uniquement à partir de ces extraits.
-
 ## Tests et qualité
 
 ```powershell
@@ -177,7 +168,7 @@ mypy               # vérification des types
 
 Les trois commandes sont lancées automatiquement par GitHub Actions à chaque push (`.github/workflows/qualite.yml`). Leur configuration est dans `pyproject.toml`.
 
-Les tests couvrent la logique métier, les PDF, l'agent et ses outils, le RAG, la sécurité et chaque écran (AppTest). Ils n'écrivent que dans des dossiers temporaires et n'appellent jamais Groq. Une couverture sous 80 % fait échouer la CI.
+Les tests couvrent la logique métier, les PDF, l'agent et ses outils, la sécurité et chaque écran (AppTest). Ils n'écrivent que dans des dossiers temporaires et n'appellent jamais Groq. Une couverture sous 80 % fait échouer la CI.
 
 ## Structure
 
@@ -190,9 +181,6 @@ ui/                   contexte.py (état du dossier ouvert), interface.py (mise 
 metier/               agenda, budget, devis, messages, invités, galerie, images du moodboard, jour J, accueil, RGPD
 donnees/              base SQLite, reprise des anciens JSON, dossiers clients, fiche, démonstration
 llm/                  agent Groq, outils de l'agent, Google Agenda, prompt système
-llm/rag/              recherche dans les documents : extraits, base vectorielle, reclassement, prompts
-exemples/             documents fictifs pour essayer la recherche (dont un piégé)
-index_documents/      base vectorielle ChromaDB (créée au premier import, ignorée par git)
 assets/               salle 3D
 static/               photos de l'accueil
 tests/                tests unitaires (pytest)
