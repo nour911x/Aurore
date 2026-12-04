@@ -27,7 +27,7 @@ def outils(tmp_path):
 
     outils = Outils(
         FicheEvenement(ou("fiche")), Agenda(ou("agenda"), "lea"), Budget(ou("budget")), Carnet(Annuaire(ou("annuaire")), ou("selection")),
-        ListeInvites(ou("invites")), Messagerie(ou("messages")), CarnetDevis(ou("devis")), JourJ(ou("jour_j")), None
+        ListeInvites(ou("invites")), Messagerie(ou("messages")), CarnetDevis(ou("devis")), JourJ(ou("jour_j"))
     )
     outils.avec_google = False
 

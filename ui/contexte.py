@@ -24,7 +24,6 @@ from metier.messages import Messagerie
 from metier.prestataires import Annuaire, Carnet, appliquer_statut
 from metier.rgpd import peut_recevoir_sante
 from ui import composants
-from ui.index_documents import ouvrir_rag
 
 
 PREFIXES_DONNEES = (
@@ -100,7 +99,7 @@ class Contexte:
         )
         self.outils = Outils(
             self.fiche_evenement, self.agenda, self.budget, self.carnet,
-            self.liste_invites, self.messagerie, self.carnet_devis, self.jour_j, self.interroger_documents
+            self.liste_invites, self.messagerie, self.carnet_devis, self.jour_j
         )
 
 
@@ -127,13 +126,6 @@ class Contexte:
 
     def lien_perime(self):
         return not self.dossier_id
-
-
-    def interroger_documents(self, question):
-        if not self.documents.documents:
-            raise ValueError("Aucun document dans ce dossier. Ajoutez-en dans Budget & devis › Documents.")
-
-        return ouvrir_rag().interroger(question, self.dossier_id)
 
 
     def infos_pour_destinataire(self, prestataire_id):

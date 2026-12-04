@@ -91,12 +91,6 @@ OUTILS = [
         {"nom": TEXTE, "statut": choix_parmi(STATUTS)},
         ["nom", "statut"]
     ),
-    outil(
-        "chercher_documents",
-        "Cherche une réponse dans les documents du dossier (contrats, devis reçus, conditions des prestataires) et donne les sources.",
-        {"question": TEXTE},
-        ["question"]
-    ),
     outil("consulter_deroule", "Donne le déroulé heure par heure du jour J (moments, lieux, intervenants).", {}),
     outil("consulter_invites","Donne les réponses des invités, le nombre de couverts, les régimes et les allergies.", {}),
     outil(
@@ -156,7 +150,7 @@ OUTILS_GOOGLE = [
 ]
 
 
-OUTILS_LECTURE = ("consulter_", "chercher_", "google_agenda")
+OUTILS_LECTURE = ("consulter_", "google_agenda")
 
 OUTILS_PAR_ESPACE = {
     CLIENTS: {"consulter_agenda", "consulter_budget", "consulter_invites", "consulter_deroule"}
@@ -176,9 +170,8 @@ def chercher_par_nom(elements, nom):
 
 
 class Outils:
-    def __init__(self, fiche_evenement, agenda, budget, carnet, liste_invites, messagerie, carnet_devis, jour_j, interroger_documents):
+    def __init__(self, fiche_evenement, agenda, budget, carnet, liste_invites, messagerie, carnet_devis, jour_j):
         self.jour_j = jour_j
-        self.interroger_documents = interroger_documents
         self.fiche_evenement = fiche_evenement
         self.agenda = agenda
         self.budget = budget
@@ -191,8 +184,6 @@ class Outils:
         self.nouveau_tour()
 
     def nouveau_tour(self):
-        self.documents_lus = False
-        self.sources = []
         self.actions = []
 
     def pour_espace(self, espace):
@@ -205,9 +196,6 @@ class Outils:
         return [schema for schema in schemas if self.est_permis(schema["function"]["name"], autorises)]
 
     def est_permis(self, nom, autorises):
-        if self.documents_lus and not nom.startswith(OUTILS_LECTURE):
-            return False
-
         return autorises is None or nom in autorises
 
     def executer(self, nom, arguments):
@@ -293,20 +281,6 @@ class Outils:
         appliquer_statut(self.carnet, self.fiche_evenement, prestataire, statut)
 
         return {"statut": f"{prestataire['nom']} est maintenant « {statut} »"}
-
-    def chercher_documents(self, question):
-        self.documents_lus = True
-        resultats = self.interroger_documents(question)
-        self.sources += [source for resultat in resultats for source in resultat["sources"] if source not in self.sources]
-
-        return [
-            {
-                "question": resultat["question"],
-                "reponse": resultat["reponse"],
-                "sources": [f"{source['document']}, p. {source['page']}" for source in resultat["sources"]]
-            }
-            for resultat in resultats
-        ]
 
     def consulter_deroule(self):
         return self.jour_j.deroule or {"info": "le déroulé du jour J n'a pas encore été construit"}

@@ -26,17 +26,17 @@ Chaque décision : le problème, le choix, ce qu'il coûte. Le détail de chaque
 - **Alternative écartée** : une table par objet. Elle permettrait des requêtes et des clés étrangères, inutiles tant que chaque classe lit et écrit sa rubrique entière.
 - **Coût** : si deux fenêtres modifient la même rubrique, la dernière sauvegarde gagne.
 
-## 5. RAG sur les documents du dossier
+## 5. Pas de RAG sur les documents du dossier
 
-- **Choix** : le pipeline du cours (questions atomiques, recherche vectorielle, reclassement, réponse avec sources), filtré par dossier.
-- **Différence avec le cours** : le reclassement renvoie des numéros d'extraits au lieu de recopier les textes.
-- **Coût** : PyTorch et le modèle d'embedding sont lourds ; chaque question fait au moins trois appels au LLM quand des extraits sont trouvés.
+- **Choix** : les documents du dossier (contrats, devis reçus) sont seulement rangés dans Budget & devis › Documents. L'assistant répond à partir des données structurées du dossier, avec ses outils.
+- **Pourquoi** : un RAG avait été fait avec le pipeline du cours, puis retiré sur conseil du professeur : pour un outil d'organisation d'événements, il n'apporte pas assez.
+- **Gain** : plus de PyTorch, de ChromaDB ni de modèle d'embedding à télécharger ; moins d'appels au LLM.
 
 ## 6. Les garde-fous sont dans le code, pas seulement dans le prompt
 
-- **Problème** : un document peut contenir une instruction cachée (injection de prompt).
-- **Choix** : après la lecture d'un document, `Outils.est_permis` n'autorise plus que la lecture jusqu'au message suivant. Les vues partagées n'ont que des outils de consultation. Aucun message n'est envoyé par l'application.
-- **Coût** : il faut deux messages pour lire un contrat puis agir.
+- **Problème** : l'IA pourrait modifier le dossier sans accord, ou un client pourrait lui demander des actions.
+- **Choix** : `Outils.est_permis` filtre les outils selon l'espace ; les vues partagées n'ont que des outils de consultation. Toute écriture demande un « oui » explicite. Aucun message n'est envoyé par l'application.
+- **Coût** : une confirmation de plus avant chaque action.
 
 ## 6 bis. Publication Instagram
 

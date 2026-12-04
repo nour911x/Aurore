@@ -25,8 +25,6 @@ NOM_ETAT = "aurore_etat"
 
 NOM_ACCES = "liens_acces"
 
-DOSSIER_INDEX = "index_documents"
-
 
 
 def dossier_racine(racine: Path = RACINE) -> Path:
@@ -51,10 +49,6 @@ def emplacement_annuaire(racine: Path = RACINE) -> Emplacement:
 
 def emplacement_acces(racine: Path = RACINE) -> Emplacement:
     return emplacement(COMMUN, NOM_ACCES, racine)
-
-
-def chemin_index(racine: Path = RACINE) -> Path:
-    return Path(racine) / DOSSIER_INDEX
 
 
 def lire_etat(racine: Path = RACINE) -> dict:

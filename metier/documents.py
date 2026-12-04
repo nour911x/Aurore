@@ -27,12 +27,12 @@ class Documents:
         if premier(self.documents, nom=nom):
             raise ValueError(f"« {nom} » est déjà dans ce dossier. Supprimez l'ancienne version d'abord.")
 
-    def ajouter(self, document_id: str, nom: str, contenu: bytes, nombre_extraits: int) -> dict:
+    def ajouter(self, document_id: str, nom: str, contenu: bytes) -> dict:
         self.verifier_nom(nom)
         self.dossier.mkdir(parents=True, exist_ok=True)
         document: dict[str, Any] = {
             "id": document_id, "nom": nom, "fichier": document_id + Path(nom).suffix.lower(),
-            "date": date.today().isoformat(), "extraits": nombre_extraits
+            "date": date.today().isoformat()
         }
         (self.dossier / document["fichier"]).write_bytes(contenu)
         self.documents.append(document)

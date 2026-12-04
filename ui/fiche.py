@@ -15,7 +15,6 @@ from ui import design
 from ui.commun import FORMAT_DATE, OUI_NON, lire_date, personnes_du_dossier, texte_vers_liste
 from ui.connexion import VueConnexion
 from ui.contexte import Vue
-from ui.index_documents import nettoyer_index
 
 
 def sous_titre(texte, aide=""):
@@ -274,7 +273,6 @@ class VueFiche(Vue):
 
     def retirer_dossier(self):
         supprimer_dossier(self.ctx.dossier_id)
-        nettoyer_index()
 
         for cle in [cle for cle in st.session_state if self.ctx.dossier_id in str(cle)]:
             del st.session_state[cle]

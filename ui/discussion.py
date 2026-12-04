@@ -74,7 +74,7 @@ class VueDiscussion(Vue):
 
             st.session_state.version_invites += 1
 
-            if profil == ORGANISATEUR and not self.ctx.outils.documents_lus:
+            if profil == ORGANISATEUR:
                 self.mettre_a_jour_fiche()
         finally:
             attente.empty()
@@ -122,7 +122,6 @@ class VueDiscussion(Vue):
                     st.image(base64.b64decode(message["image"]), width=280)
 
                 st.markdown(message["content"])
-                composants.afficher_sources(message.get("sources"))
 
         if messages:
             design.afficher_html(f'<p class="avertissement">{AVERTISSEMENT}</p>')
