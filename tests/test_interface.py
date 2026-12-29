@@ -371,6 +371,29 @@ def test_la_salle_en_3d_donne_la_liste_d_achats_et_l_ajoute_au_budget():
     assert POSTE_BUDGET in postes
 
 
+def test_l_organisateur_installe_un_lieu_et_habille_la_salle_selon_le_style(monkeypatch):
+    monkeypatch.setattr(
+        AgentConversation, "choisir_decor",
+        lambda self, style, lieu, options: {"chaise": "chiavari_doree", "centre": "bouquet_haut", "lumiere": "lustres", "arche": "metal", "pourquoi": "Doré."}
+    )
+    page, dossier_id = ecran_du_mariage(onglet="planning", section="salle_3d")
+    inspiration = Inspiration(emplacement(dossier_id, "inspiration_data"))
+    inspiration.definir_moodboard({"titre": "Glamour doré", "couleurs": [{"nom": "Or", "hex": "#C9A45C"}]})
+    page.run()
+    next(champ for champ in page.number_input if champ.label == "Nombre d'invités").set_value(80)
+    bouton(page, "Créer le plan de la salle").click().run()
+    next(champ for champ in page.selectbox if champ.label == "Lieu").set_value("chateau-de-belair")
+    bouton(page, "Installer la salle dans ce lieu").click().run()
+    bouton(page, "Habiller la salle selon le style du client").click().run()
+    salle = JourJ(emplacement(dossier_id, "jour_j_data")).salle
+
+    assert not page.exception
+    assert salle["lieu"] == "chateau-de-belair" and salle["dimensions"]["largeur"] == 32 * 40
+    assert salle["decor"]["chaise"] == "chiavari_doree" and salle["couleurs"]["accent"] == "#C9A45C"
+    assert any("Doré." in texte.value for texte in page.caption)
+    assert any("Chaise Chiavari dorée" in str(tableau.value) for tableau in page.dataframe)
+
+
 def test_creer_la_salle_depuis_une_photo():
     page, dossier_id = ecran_du_mariage(onglet="planning", section="salle_3d")
     image = io.BytesIO()

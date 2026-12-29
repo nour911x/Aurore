@@ -85,7 +85,9 @@ class JourJ:
     def __init__(self, emplacement: Emplacement) -> None:
         self.emplacement = emplacement
         self.deroule: list[dict] = []
-        self.salle: dict = {"tables": [], "elements": [], "placement": {}, "positions": {}, "couleurs": {}, "dimensions": {}, "entree": {}}
+        self.salle: dict = {
+            "tables": [], "elements": [], "placement": {}, "positions": {}, "couleurs": {}, "dimensions": {}, "entree": {}, "lieu": "", "decor": {}
+        }
         self.charger()
 
     def charger(self) -> None:
@@ -123,7 +125,24 @@ class JourJ:
 
         self.sauvegarder()
 
+    def choisir_lieu(self, identifiant: str, dimensions: dict[str, float], entree: dict) -> None:
+        """Le lieu du catalogue donne ses dimensions et sa porte ; les tables se replacent dans la nouvelle salle."""
+        self.salle["lieu"] = identifiant
+        self.salle["dimensions"] = dimensions
+        self.salle["entree"] = entree
+        self.salle["positions"] = {}
+        self.sauvegarder()
+
+    def definir_decor(self, decor: dict[str, str], couleurs: dict[str, str] | None = None) -> None:
+        self.salle["decor"] = decor
+
+        if couleurs:
+            self.salle["couleurs"] = couleurs
+
+        self.sauvegarder()
+
     def revenir_a_la_salle_standard(self) -> None:
+        self.salle["lieu"] = ""
         self.salle["dimensions"] = {}
         self.salle["positions"] = {}
         self.salle["entree"] = {}
