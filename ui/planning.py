@@ -8,9 +8,11 @@ from config import features
 from config.profils import ORGANISATEUR
 from donnees.dossiers import libelle_dossier
 from donnees.stockage import premier
+from llm.decorateur import AgentDecorateur
 from metier.accueil import heure_lisible
 from metier.achats_salle import POSTE_BUDGET, ListeAchats
 from metier.agenda import AUTRE_TYPE, TYPES_RDV, bornes, type_rdv
+from metier.decor import OPTIONS_DECOR, decor_valide, dimensions, lieu, lieux_adaptes
 from metier.description_salle import DescriptionSalle
 from metier.direct import avancement, du_soir, en_cours, etapes_du_jour, minutes_restantes, rail, suivante
 from metier.jour_j import (
@@ -853,9 +855,93 @@ class VuePlanning(Vue):
             design.bandeau("salle-refus", "danger", "Déplacement refusé :", "il n'a pas pu être enregistré.")
 
 
+    def installer_lieu(self, identifiant):
+        choisi = lieu(identifiant)
+        self.ctx.jour_j.choisir_lieu(choisi["id"], dimensions(choisi), choisi["entree"])
+
+        if not self.ctx.fiche_evenement.donnees.get("lieu"):
+            self.ctx.fiche_evenement.mettre_a_jour({"lieu": f"{choisi['nom']}, {choisi['ville']}"})
+
+
+    def afficher_lieux(self, invites):
+        choisi = lieu(self.ctx.jour_j.salle["lieu"])
+        candidats = lieux_adaptes(invites)
+
+        with st.expander(f"Lieu : {choisi['nom']}" if choisi else "Choisir un lieu de réception", icon=":material/castle:"):
+            if not candidats:
+                design.vide(f"Aucun lieu du catalogue ne reçoit {invites} personnes.")
+                return
+
+            st.dataframe(
+                [
+                    {
+                        "Lieu": candidat["nom"], "Ville": candidat["ville"], "Genre": candidat["genre"], "Capacité": candidat["capacite"],
+                        "Dimensions": f"{candidat['largeur_m']} × {candidat['profondeur_m']} m", "Location": montant(candidat["prix"]),
+                        "Ambiance": candidat["description"]
+                    }
+                    for candidat in candidats
+                ],
+                hide_index=True, width="stretch"
+            )
+            st.caption(f"Lieux de démonstration, assez grands pour {pluriel(invites, 'personne')}.")
+
+            with st.form("form_lieu"):
+                identifiants = [candidat["id"] for candidat in candidats]
+                identifiant = st.selectbox(
+                    "Lieu", identifiants, index=identifiants.index(choisi["id"]) if choisi and choisi["id"] in identifiants else 0,
+                    format_func=lambda cle: f"{lieu(cle)['nom']} · {lieu(cle)['ville']} · {lieu(cle)['capacite']} pers."
+                )
+
+                if st.form_submit_button("Installer la salle dans ce lieu", type="primary"):
+                    self.installer_lieu(identifiant)
+                    st.rerun()
+
+
+    def style_du_client(self):
+        return self.ctx.inspiration.moodboard or self.ctx.envies.style
+
+
+    def afficher_habillage(self):
+        salle = self.ctx.jour_j.salle
+        decor = decor_valide(salle["decor"])
+        style = self.style_du_client()
+
+        with st.expander("Habillage de la salle", icon=":material/chair:"):
+            if salle["decor"].get("pourquoi"):
+                st.caption(salle["decor"]["pourquoi"])
+
+            habiller = st.button(
+                "Habiller la salle selon le style du client", icon=":material/auto_awesome:", type="primary", disabled=not style,
+                help=None if style else "Créez d'abord le moodboard, ou attendez les envies du client."
+            )
+
+            if habiller:
+                with st.spinner("AURORE choisit les chaises, les fleurs et les lumières…"):
+                    resultat = AgentDecorateur(self.ctx.agent).habiller(style, lieu(salle["lieu"]))
+
+                self.ctx.jour_j.definir_decor({**resultat["decor"], "pourquoi": resultat["pourquoi"]}, resultat["couleurs"])
+                st.rerun()
+
+            with st.form("form_habillage"):
+                colonnes = st.columns(len(OPTIONS_DECOR))
+                libelles = {"chaise": "Chaises", "centre": "Centres de table", "lumiere": "Lumières", "arche": "Arche"}
+                choix = {
+                    cle: colonne.selectbox(
+                        libelles[cle], list(options), index=list(options).index(decor[cle]), format_func=lambda valeur, options=options: options[valeur]["nom"]
+                    )
+                    for colonne, (cle, options) in zip(colonnes, OPTIONS_DECOR.items(), strict=True)
+                }
+
+                if st.form_submit_button("Appliquer"):
+                    self.ctx.jour_j.definir_decor(choix)
+                    st.rerun()
+
+
     def afficher_salle_3d(self):
         jour_j = self.ctx.jour_j
-        self.afficher_amenagement(sum(personnes(invite) for invite in invites_a_placer(self.ctx.liste_invites.invites)))
+        total_personnes = sum(personnes(invite) for invite in invites_a_placer(self.ctx.liste_invites.invites))
+        self.afficher_lieux(self.invites_prevus(total_personnes))
+        self.afficher_amenagement(total_personnes)
 
         if not jour_j.salle["tables"]:
             design.vide("Aménagez la salle pour la voir en 3D.")
@@ -863,16 +949,23 @@ class VuePlanning(Vue):
 
         disposition = self.disposition_salle(jour_j.par_table(self.ctx.liste_invites.invites))
         couleurs = couleurs_salle(jour_j.salle, self.ctx.inspiration.moodboard)
-        achats = ListeAchats(disposition) if features.PLAN_ACHETABLE else None
+        decor = decor_valide(jour_j.salle["decor"])
+        choisi = lieu(jour_j.salle["lieu"])
+        achats = ListeAchats(disposition, decor if jour_j.salle["decor"] else None) if features.PLAN_ACHETABLE else None
+        self.afficher_habillage()
         self.afficher_controle_salle(disposition)
 
         with st.container(key="salle-3d"):
             salle_3d(
-                key="salle_3d", data={**disposition, "couleurs": couleurs, "marge": MARGE, "achats": achats.fiches() if achats else None},
+                key="salle_3d",
+                data={
+                    **disposition, "couleurs": couleurs, "marge": MARGE, "achats": achats.fiches() if achats else None, "decor": decor,
+                    "lieu": {"nom": choisi["nom"], "sol": choisi["sol"], "murs": choisi["murs"]} if choisi else None
+                },
                 on_deplacement_change=self.deplacer_element
             )
 
-        st.caption("Chaise dorée : place occupée d'après le plan de table. Les positions sont aussi celles du Plan de salle.")
+        st.caption("Coussin coloré : place occupée d'après le plan de table. Les positions sont aussi celles du Plan de salle.")
         self.afficher_description(DescriptionSalle(disposition).texte())
 
         if achats:

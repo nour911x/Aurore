@@ -156,3 +156,18 @@ def test_lire_le_style_de_plusieurs_photos_du_client(agent, monkeypatch):
     assert modele == MODELE_VISION
     assert [partie["type"] for partie in contenu] == ["text", "image_url", "image_url"]
     assert "Mariage" in contenu[0]["text"] and '["Fleurs"]' in contenu[0]["text"]
+
+
+def test_choisir_le_decor_donne_les_options_et_le_style(agent, monkeypatch):
+    envois = []
+
+    def completer(messages, **options):
+        envois.append(messages)
+        return 'Voilà : {"chaise": "ghost"}'
+
+    monkeypatch.setattr(agent, "completer", completer)
+    choix = agent.choisir_decor({"titre": "Épuré"}, {"genre": "Loft"}, {"chaise": ["ghost", "croisee_bois"]})
+    texte = envois[0][0]["content"]
+
+    assert choix == {"chaise": "ghost"}
+    assert "Épuré" in texte and "Loft" in texte and '["ghost", "croisee_bois"]' in texte

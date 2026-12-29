@@ -415,6 +415,20 @@ class AgentConversation(Agent):
         return self.extraire_json(reponse, r"\{.*\}", {})
 
 
+    def choisir_decor(self, style, lieu, options):
+        instruction = (
+            f"Style des clients : {json.dumps(style, ensure_ascii=False)}\n"
+            f"Lieu : {json.dumps(lieu, ensure_ascii=False)}\n\n"
+            "Tu es décorateur d'événements. Choisis l'habillage de la salle qui va avec ce style et ce lieu. "
+            "Réponds UNIQUEMENT avec un JSON ayant les clés "
+            + ", ".join(f"{cle} (une valeur parmi {json.dumps(list(valeurs), ensure_ascii=False)})" for cle, valeurs in options.items())
+            + ", nappe et accent (couleurs au format #RRGGBB, prises dans la palette du style), "
+            "pourquoi (une phrase en français qui explique le choix aux clients)."
+        )
+
+        return self.extraire_json(self.completer([{"role": "user", "content": instruction}]), r"\{.*\}", {})
+
+
     def recommander_adresses(self, categorie, donnees_evenement, postes_budget):
         instruction = (
             f"Les clients cherchent : {categorie}.\n\n"

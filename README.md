@@ -184,6 +184,16 @@ Dans **Planning → Salle en 3D**, chaque objet de la salle se loue ou s'achète
 - **La liste d'achats** sous la 3D récapitule tout (article, quantité, prix, total, lien) et donne le total estimé. **Ajouter au budget** crée le poste « Mobilier & décoration de salle » avec ce total.
 - **Le catalogue** (`metier/achats_salle.py`) donne pour chaque article un nom, un prix et une recherche de produit. Le lien ouvre une recherche Google Shopping plutôt qu'une boutique précise : il ne casse pas quand un produit change de page ou de prix.
 
+## Lieu et habillage de la salle
+
+Dans **Planning → Salle en 3D** :
+
+- **Choisir un lieu de réception** : un catalogue de lieux (orangerie, grange, château, loft, domaine, rooftop) filtré selon le nombre d'invités, avec capacité, dimensions, prix et ambiance. **Installer la salle dans ce lieu** lui donne ses dimensions, sa porte, la couleur de son sol et de ses murs ; les tables se replacent. Le lieu remplit la fiche du client s'il était vide. Les lieux sont fictifs, pour la démonstration (`metier/decor.py`).
+- **Habiller la salle selon le style du client** : l'agent décorateur (`llm/decorateur.py`) lit le moodboard, ou à défaut les envies déposées par le client, et choisit les chaises (Chiavari dorée, bistrot en bois, Napoléon III, Ghost), les centres de table (bouquet haut, champêtre bas, bougies), les lumières (guinguette, lustres, photophores), l'arche (fleurie, bois et voilage, métal doré) et les deux couleurs. Il explique son choix en une phrase.
+- L'IA ne peut choisir que des options que la 3D sait dessiner : une réponse inconnue est écartée. Si Groq ne répond pas, l'habillage se déduit des mots du style (« bohème » donne du bois et une guinguette, « glamour » du doré et des lustres).
+- On peut tout changer à la main dans « Habillage de la salle ».
+- **La liste d'achats suit l'habillage** : la chaise, le centre de table, l'arche et les lumières sont ceux du style choisi, avec leur prix et leur lien, et les lumières se comptent sur la taille de la salle.
+
 ## Tests et qualité
 
 ```powershell

@@ -133,3 +133,11 @@ Chaque décision : le problème, le choix, ce qu'il coûte. Le détail de chaque
 - **Pinterest** : le lien du tableau est transmis, mais pas lu. Lire les épingles demande l'API Pinterest et une autorisation OAuth du client (étape suivante).
 - **Coût** : Openverse a moins de photos de mariage que Pinterest. Le modèle de vision lit 4 photos au plus par analyse (limite de Groq).
 
+## 18. Habillage de la salle : l'IA choisit, la 3D dessine
+
+- **Problème** : une salle vide en 3D ne montre pas au client à quoi ressemblera son mariage. Le prof proposait un outil qui habille une salle d'après le goût du client.
+- **Choix** : un catalogue de lieux donne les dimensions et les matières de la salle. L'agent décorateur lit le style (moodboard ou envies du client) et choisit parmi des options fermées : 4 chaises, 3 centres de table, 3 éclairages, 3 arches, et 2 couleurs de la palette. La 3D (`assets/salle_3d.js`, three.js) dessine chaque option avec des formes simples.
+- **Pourquoi des options fermées** : un modèle 3D généré par IA à partir d'une photo serait lent, payant, et impossible à acheter. Avec un catalogue fermé, chaque objet dessiné a un prix et un lien dans la liste d'achats, et une réponse hors catalogue de l'IA est simplement ignorée.
+- **Sans IA** : si Groq ne répond pas, des règles sur les mots du style donnent un habillage cohérent. La démo ne tombe jamais en panne.
+- **Coût** : les lieux sont fictifs (pas de partenariat avec de vrais domaines). Les objets 3D restent stylisés, pas photoréalistes.
+

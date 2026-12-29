@@ -1,6 +1,7 @@
 from urllib.parse import quote_plus
 
 from metier.budget import Budget
+from metier.decor import ARCHES, CENTRES, CHAISES, LUMIERES, quantite_lumieres
 from metier.salle import UNITES_PAR_METRE
 
 
@@ -75,12 +76,26 @@ class ListeAchats:
     et un lien vers le produit.
     """
 
-    def __init__(self, disposition: dict) -> None:
+    def __init__(self, disposition: dict, decor: dict[str, str] | None = None) -> None:
         self.disposition = disposition
+        self.decor = decor
 
-    @staticmethod
-    def lien(article: str) -> str:
-        return URL_RECHERCHE.format(quote_plus(ARTICLES[article]["recherche"]))
+    def article(self, cle: str) -> dict:
+        """Avec un habillage choisi, la chaise, le centre de table, l'arche et les lumières sont ceux de ce style."""
+        if not self.decor:
+            return ARTICLES[cle]
+
+        variantes = {
+            "chaise": CHAISES[self.decor["chaise"]],
+            "centre_de_table": CENTRES[self.decor["centre"]],
+            "Arche": ARCHES[self.decor["arche"]],
+            "lumiere": LUMIERES[self.decor["lumiere"]]
+        }
+
+        return variantes.get(cle) or ARTICLES[cle]
+
+    def lien(self, article: str) -> str:
+        return URL_RECHERCHE.format(quote_plus(self.article(article)["recherche"]))
 
     @staticmethod
     def bouquets(table: dict) -> int:
@@ -107,16 +122,20 @@ class ListeAchats:
             if objet["genre"] == "element" and objet["nom"] in ARTICLES:
                 quantites[objet["nom"]] = quantites.get(objet["nom"], 0) + 1
 
+        if self.decor:
+            largeur, profondeur = (self.disposition[cote] / UNITES_PAR_METRE for cote in ("largeur", "profondeur"))
+            quantites["lumiere"] = quantite_lumieres(self.decor["lumiere"], largeur, profondeur, len(tables))
+
         return {article: nombre for article, nombre in quantites.items() if nombre}
 
     def fiches(self) -> dict[str, dict]:
         """Chaque article de la salle, prêt à afficher quand on clique dessus."""
         return {
             article: {
-                "nom": ARTICLES[article]["nom"],
-                "prix": ARTICLES[article]["prix"],
+                "nom": self.article(article)["nom"],
+                "prix": self.article(article)["prix"],
                 "quantite": quantite,
-                "total": ARTICLES[article]["prix"] * quantite,
+                "total": self.article(article)["prix"] * quantite,
                 "lien": self.lien(article)
             }
             for article, quantite in self.quantites().items()

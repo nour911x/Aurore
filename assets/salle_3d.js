@@ -49,21 +49,90 @@ function etiquette(groupe, texte, hauteur) {
     groupe.add(sprite);
 }
 
-function chaise(groupe, x, z, angle, occupee) {
+const CHAISES = {
+    chiavari_doree: { couleur: "#C9A45C", options: { metalness: 0.55, roughness: 0.35 }, dossier: "barreaux" },
+    croisee_bois: { couleur: "#8A5A36", options: { roughness: 0.85 }, dossier: "croix" },
+    napoleon_blanche: { couleur: "#F4F1EA", options: { roughness: 0.6 }, dossier: "medaillon" },
+    ghost: { couleur: "#DDE7EE", options: { transparent: true, opacity: 0.35, roughness: 0.1 }, dossier: "plein" }
+};
+
+function dossier(siege, forme, materiau) {
+    if (forme === "barreaux") {
+        boite(siege, 0.42, 0.05, 0.05, materiau, 0, 0.95, 0.2);
+        [-0.14, -0.05, 0.05, 0.14].forEach((x) => boite(siege, 0.025, 0.46, 0.025, materiau, x, 0.72, 0.2));
+        return;
+    }
+
+    if (forme === "croix") {
+        boite(siege, 0.42, 0.06, 0.04, materiau, 0, 0.94, 0.2);
+        [1, -1].forEach((sens) => { boite(siege, 0.04, 0.55, 0.03, materiau, 0, 0.7, 0.2).rotation.z = sens * 0.68; });
+        return;
+    }
+
+    if (forme === "medaillon") {
+        [-0.19, 0.19].forEach((x) => boite(siege, 0.04, 0.5, 0.04, materiau, x, 0.72, 0.2));
+        piece(siege, new THREE.TorusGeometry(0.14, 0.025, 8, 24), materiau, 0, 0.76, 0.2).scale.set(1, 1.3, 1);
+        return;
+    }
+
+    boite(siege, 0.42, 0.5, 0.04, materiau, 0, 0.72, 0.2);
+}
+
+function chaise(groupe, x, z, angle, occupee, decor, accent) {
     const siege = new THREE.Group();
     marquer(siege, "chaise");
-    const materiau = occupee ? matiere("#B8975A", { metalness: 0.35, roughness: 0.45 }) : matiere("#F1ECE4");
+    const modele = CHAISES[decor.chaise] || CHAISES.napoleon_blanche;
+    const materiau = matiere(modele.couleur, modele.options);
     boite(siege, 0.42, 0.06, 0.42, materiau, 0, 0.46, 0);
-    boite(siege, 0.42, 0.5, 0.05, materiau, 0, 0.72, 0.2);
+    dossier(siege, modele.dossier, materiau);
     [-0.17, 0.17].forEach((cote) => [-0.17, 0.17].forEach((fond) => boite(siege, 0.04, 0.44, 0.04, materiau, cote, 0.22, fond)));
+
+    if (occupee) {
+        boite(siege, 0.36, 0.04, 0.36, matiere(accent), 0, 0.51, 0);
+    }
+
     siege.position.set(x, 0, z);
     siege.rotation.y = angle;
     groupe.add(siege);
 }
 
-function centreDeTable(table, x, accent) {
+function bouquetHaut(groupe, x, accent) {
+    piece(groupe, new THREE.CylinderGeometry(0.05, 0.07, 0.6, 16), matiere("#FFFFFF", { transparent: true, opacity: 0.6 }), x, 1.1, 0);
+
+    for (let index = 0; index < 7; index += 1) {
+        const angle = (index / 7) * Math.PI * 2;
+        piece(
+            groupe, new THREE.SphereGeometry(0.09, 12, 10), matiere(index % 3 ? accent : "#FFFFFF"),
+            x + Math.cos(angle) * 0.16, 1.45 + (index % 2) * 0.08, Math.sin(angle) * 0.16
+        );
+    }
+
+    piece(groupe, new THREE.SphereGeometry(0.12, 12, 10), matiere("#5E7A5A"), x, 1.5, 0);
+}
+
+function bougies(groupe, x) {
+    const flamme = matiere("#FFD9A0", { emissive: "#FFB955", emissiveIntensity: 1.8 });
+
+    [[-0.15, 0.18], [0, 0.3], [0.15, 0.22]].forEach(([decalage, hauteur]) => {
+        piece(groupe, new THREE.CylinderGeometry(0.035, 0.035, hauteur, 14), matiere("#FFF8EC"), x + decalage, 0.8 + hauteur / 2, 0);
+        piece(groupe, new THREE.SphereGeometry(0.025, 8, 8), flamme, x + decalage, 0.83 + hauteur, 0);
+    });
+}
+
+function centreDeTable(table, x, accent, modele) {
     const groupe = marquer(new THREE.Group(), "centre_de_table");
     table.add(groupe);
+
+    if (modele === "bouquet_haut") {
+        bouquetHaut(groupe, x, accent);
+        return;
+    }
+
+    if (modele === "bougies") {
+        bougies(groupe, x);
+        return;
+    }
+
     piece(groupe, new THREE.CylinderGeometry(0.07, 0.09, 0.26, 16), matiere("#FFFFFF", { transparent: true, opacity: 0.7 }), x, 0.92, 0);
 
     for (let index = 0; index < 5; index += 1) {
@@ -77,7 +146,7 @@ function centreDeTable(table, x, accent) {
     piece(groupe, new THREE.SphereGeometry(0.11, 14, 10), matiere("#5E7A5A"), x, 1.06, 0);
 }
 
-function construireTable(groupe, table, couleurs) {
+function construireTable(groupe, table, couleurs, decor) {
     const nappe = matiere(couleurs.nappe, { side: THREE.DoubleSide });
     const accent = matiere(couleurs.accent);
     const largeur = table.largeur * ECHELLE;
@@ -91,10 +160,10 @@ function construireTable(groupe, table, couleurs) {
 
         for (let place = 0; place < table.places; place += 1) {
             const angle = (place / table.places) * Math.PI * 2;
-            chaise(groupe, Math.cos(angle) * (rayon + 0.35), Math.sin(angle) * (rayon + 0.35), Math.PI / 2 - angle, place < table.occupees);
+            chaise(groupe, Math.cos(angle) * (rayon + 0.35), Math.sin(angle) * (rayon + 0.35), Math.PI / 2 - angle, place < table.occupees, decor, couleurs.accent);
         }
 
-        centreDeTable(groupe, 0, couleurs.accent);
+        centreDeTable(groupe, 0, couleurs.accent, decor.centre);
         return;
     }
 
@@ -107,13 +176,13 @@ function construireTable(groupe, table, couleurs) {
         const auFond = place < parCote;
         const rang = auFond ? place : place - parCote;
         const x = -largeur / 2 + (largeur / parCote) * (rang + 0.5);
-        chaise(groupe, x, (auFond ? -1 : 1) * (profondeur / 2 + 0.3), auFond ? Math.PI : 0, place < table.occupees);
+        chaise(groupe, x, (auFond ? -1 : 1) * (profondeur / 2 + 0.3), auFond ? Math.PI : 0, place < table.occupees, decor, couleurs.accent);
     }
 
     const bouquets = Math.max(1, Math.round(largeur / 3));
 
     for (let index = 0; index < bouquets; index += 1) {
-        centreDeTable(groupe, -largeur / 2 + (largeur / bouquets) * (index + 0.5), couleurs.accent);
+        centreDeTable(groupe, -largeur / 2 + (largeur / bouquets) * (index + 0.5), couleurs.accent, decor.centre);
     }
 }
 
@@ -156,7 +225,31 @@ const ELEMENTS = {
         boite(groupe, l, 2.2, 0.06, matiere(couleurs.accent), 0, 1.1, -p / 2);
         boite(groupe, 0.3, 1.4, 0.3, matiere("#141210"), 0, 0.7, p / 2);
     },
-    "Arche": (groupe, l, p, couleurs) => {
+    "Arche": (groupe, l, p, couleurs, decor) => {
+        if (decor.arche === "bois") {
+            const bois = matiere("#8A5A36", { roughness: 0.85 });
+            [-l / 2 + 0.1, l / 2 - 0.1].forEach((cote) => boite(groupe, 0.12, 2.4, 0.12, bois, cote, 1.2, 0));
+            boite(groupe, l + 0.2, 0.12, 0.14, bois, 0, 2.4, 0);
+            [-1, 1].forEach((cote) => {
+                boite(groupe, 0.5, 2.2, 0.02, matiere("#FFFFFF", { transparent: true, opacity: 0.55, side: THREE.DoubleSide }), cote * (l / 2 - 0.35), 1.25, 0.08);
+            });
+            [-l / 2 + 0.1, l / 2 - 0.1].forEach((cote) => piece(groupe, new THREE.SphereGeometry(0.2, 12, 10), matiere(couleurs.accent), cote, 2.45, 0.05));
+            return;
+        }
+
+        if (decor.arche === "metal") {
+            const rayon = Math.min(l / 2, 1.2);
+            piece(groupe, new THREE.TorusGeometry(rayon, 0.04, 12, 64), matiere("#C9A45C", { metalness: 0.7, roughness: 0.3 }), 0, rayon + 0.05, 0);
+
+            for (let fleur = 0; fleur < 9; fleur += 1) {
+                const angle = Math.PI * 1.05 + (fleur / 9) * 0.9;
+                const teinte = ["#FFFFFF", "#5E7A5A", couleurs.accent][fleur % 3];
+                piece(groupe, new THREE.SphereGeometry(0.12, 12, 10), matiere(teinte), Math.cos(angle) * rayon, rayon + 0.05 + Math.sin(angle) * rayon, 0);
+            }
+
+            return;
+        }
+
         const rayon = l / 2 - 0.1;
         const arc = piece(groupe, new THREE.TorusGeometry(rayon, 0.06, 12, 48, Math.PI), matiere(couleurs.accent, { metalness: 0.4 }), 0, 1.2, 0);
         arc.rotation.y = 0;
@@ -292,14 +385,55 @@ function creerSalle(racine) {
     }
 
     function construireDecor(l, p) {
-        piece(contenu, new THREE.PlaneGeometry(l, p), matiere("#DCC8A8"), 0, 0, 0).rotation.x = -Math.PI / 2;
-        const murs = matiere("#F4EEE4");
+        const lieu = donnees.lieu || { sol: "#DCC8A8", murs: "#F4EEE4" };
+        piece(contenu, new THREE.PlaneGeometry(l, p), matiere(lieu.sol), 0, 0, 0).rotation.x = -Math.PI / 2;
+        const murs = matiere(lieu.murs);
         boite(contenu, l + 0.2, 2.8, 0.15, murs, 0, 1.4, -p / 2 - 0.08).castShadow = false;
         boite(contenu, 0.15, 2.8, p, murs, -l / 2 - 0.08, 1.4, 0).castShadow = false;
         boite(contenu, 0.15, 2.8, p, murs, l / 2 + 0.08, 1.4, 0).castShadow = false;
 
         guirlandes = new THREE.Group();
+        construireLumieres(l, p, donnees.decor.lumiere);
+        contenu.add(guirlandes);
+    }
+
+    function construireLumieres(l, p, lumiere) {
         const ampoule = matiere("#FFD9A0", { emissive: "#FFB955", emissiveIntensity: 1.6 });
+
+        if (lumiere === "lustres") {
+            const dore = matiere("#C9A45C", { metalness: 0.7, roughness: 0.3 });
+            const colonnes = Math.max(1, Math.round(l / 8));
+            const rangs = Math.max(1, Math.round(p / 7));
+
+            for (let colonne = 0; colonne < colonnes; colonne += 1) {
+                for (let rang = 0; rang < rangs; rang += 1) {
+                    const x = -l / 2 + (colonne + 0.5) * (l / colonnes);
+                    const z = -p / 2 + (rang + 0.5) * (p / rangs);
+                    piece(contenu, new THREE.CylinderGeometry(0.01, 0.01, 0.5, 6), dore, x, 3.05, z);
+                    piece(contenu, new THREE.TorusGeometry(0.45, 0.03, 8, 32), dore, x, 2.8, z).rotation.x = Math.PI / 2;
+
+                    for (let pampille = 0; pampille < 8; pampille += 1) {
+                        const angle = (pampille / 8) * Math.PI * 2;
+                        piece(contenu, new THREE.SphereGeometry(0.05, 8, 8), ampoule, x + Math.cos(angle) * 0.45, 2.7, z + Math.sin(angle) * 0.45);
+                    }
+
+                    const halo = new THREE.PointLight("#FFE2B0", 0.5, 14, 1.4);
+                    halo.position.set(x, 2.5, z);
+                    guirlandes.add(halo);
+                }
+            }
+
+            return;
+        }
+
+        if (lumiere === "bougies") {
+            [-1, 1].forEach((cote) => [-1, 1].forEach((fond) => {
+                const halo = new THREE.PointLight("#FFB955", 0.35, 12, 1.6);
+                halo.position.set(cote * l / 4, 1.2, fond * p / 4);
+                guirlandes.add(halo);
+            }));
+            return;
+        }
 
         for (let fil = 0; fil < 4; fil += 1) {
             const z = -p / 2 + (fil + 0.5) * (p / 4);
@@ -315,8 +449,6 @@ function creerSalle(racine) {
             halo.position.set(0, 2.5, z);
             guirlandes.add(halo);
         }
-
-        contenu.add(guirlandes);
     }
 
     function construire(nouvelles) {
@@ -350,9 +482,9 @@ function creerSalle(racine) {
             const groupe = new THREE.Group();
 
             if (objet.genre === "table") {
-                construireTable(groupe, objet, donnees.couleurs);
+                construireTable(groupe, objet, donnees.couleurs, donnees.decor);
             } else {
-                ELEMENTS[objet.nom](groupe, objet.largeur * ECHELLE, objet.profondeur * ECHELLE, donnees.couleurs);
+                ELEMENTS[objet.nom](groupe, objet.largeur * ECHELLE, objet.profondeur * ECHELLE, donnees.couleurs, donnees.decor);
             }
 
             etiquette(groupe, objet.nom, HAUTEURS[objet.nom] || 1.85);
