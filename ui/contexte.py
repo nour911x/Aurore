@@ -14,6 +14,7 @@ from metier.agenda import Agenda
 from metier.budget import Budget
 from metier.devis import CarnetDevis
 from metier.documents import Documents
+from metier.envies import EnviesClient
 from metier.galerie import Galerie
 from metier.inspiration import Inspiration
 from metier.invites import ListeInvites
@@ -27,7 +28,7 @@ from ui import composants
 
 
 PREFIXES_DONNEES = (
-    "fiche_evenement_", "budget_", "carnet_", "messagerie_", "liste_invites_", "inspiration_", "jour_j_", "galerie_", "achats_", "documents_"
+    "fiche_evenement_", "budget_", "carnet_", "messagerie_", "liste_invites_", "inspiration_", "jour_j_", "galerie_", "achats_", "documents_", "envies_"
 )
 
 
@@ -88,6 +89,9 @@ class Contexte:
         self.carnet_devis = self.obtenir_du_dossier("carnet_devis", CarnetDevis, "devis_data")
         self.liste_invites = self.obtenir_du_dossier("liste_invites", ListeInvites, "invites_data")
         self.inspiration = self.obtenir_du_dossier("inspiration", Inspiration, "inspiration_data")
+        self.envies = composants.obtenir_persistant(
+            f"envies_{self.dossier_id}", lambda: EnviesClient(emplacement(self.dossier_id, "envies_data"), chemin(self.dossier_id, "envies"))
+        )
         self.jour_j = self.obtenir_du_dossier("jour_j", JourJ, "jour_j_data")
         self.galerie = composants.obtenir_persistant(
             f"galerie_{self.dossier_id}",

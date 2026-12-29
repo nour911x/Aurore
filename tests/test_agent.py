@@ -138,3 +138,21 @@ def test_lire_le_plan_d_une_salle(agent, monkeypatch):
     assert messages[0]["content"][1]["image_url"]["url"].startswith("data:image/jpeg;base64,")
     assert '["Bar"]' in messages[0]["content"][0]["text"]
 
+
+
+def test_lire_le_style_de_plusieurs_photos_du_client(agent, monkeypatch):
+    envois = []
+
+    def appel(messages, modele, **options):
+        envois.append((messages, modele))
+        return reponse('{"titre": "Bohème", "couleurs": []}')
+
+    monkeypatch.setattr(agent, "appel", appel)
+    style = agent.lire_style(["aaa", "bbb"], ["Fleurs"], "Mariage")
+    messages, modele = envois[0]
+    contenu = messages[0]["content"]
+
+    assert style == {"titre": "Bohème", "couleurs": []}
+    assert modele == MODELE_VISION
+    assert [partie["type"] for partie in contenu] == ["text", "image_url", "image_url"]
+    assert "Mariage" in contenu[0]["text"] and '["Fleurs"]' in contenu[0]["text"]

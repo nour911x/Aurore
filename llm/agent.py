@@ -22,6 +22,7 @@ TAILLE_IMAGE_MAX = 1024
 MAX_JETONS_DESCRIPTION = 350
 MAX_JETONS_ANALYSE = 120
 MAX_JETONS_PLAN = 900
+MAX_JETONS_STYLE = 900
 TEXTE_PHOTO_SEULE = "Voici une photo pour notre projet, qu'en penses-tu ?"
 
 PROFILS = {
@@ -269,6 +270,29 @@ class AgentConversation(Agent):
             "description (une phrase courte)."
         )
         message = self.appel([message_avec_image(instruction, preparer_image(contenu))], modele=MODELE_VISION, max_tokens=MAX_JETONS_ANALYSE)
+
+        return self.extraire_json(message.content or "", r"\{.*\}", {})
+
+
+    def lire_style(self, images, elements, type_evenement):
+        instruction = (
+            f"Ces photos sont les inspirations déposées par des clients pour leur événement ({type_evenement}). "
+            "Déduis-en leur style à partir de ce qui est vraiment visible, sans rien inventer. "
+            "Réponds UNIQUEMENT avec un JSON compact, sur une seule ligne, ayant les clés : "
+            "titre (nom court du style, ex : \"Bohème champêtre\"), "
+            "ambiance (2 phrases), "
+            "couleurs (liste de 5 objets avec nom et hex au format #RRGGBB, pris sur les photos), "
+            "mots_cles (liste de 6 mots), "
+            f"recherches (objet avec exactement les clés {json.dumps(elements, ensure_ascii=False)}, "
+            "chaque valeur est une recherche Pinterest précise en français), "
+            f"recherches_images (objet avec exactement les mêmes clés, "
+            "chaque valeur est une liste de 2 recherches d'images EN ANGLAIS, de la plus précise à la plus générale, "
+            "qui contiennent toutes le type d'événement en anglais)."
+        )
+        contenu = [{"type": "text", "text": instruction}] + [
+            {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{image}"}} for image in images
+        ]
+        message = self.appel([{"role": "user", "content": contenu}], modele=MODELE_VISION, max_tokens=MAX_JETONS_STYLE)
 
         return self.extraire_json(message.content or "", r"\{.*\}", {})
 

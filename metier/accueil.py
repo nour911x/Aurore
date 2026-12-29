@@ -3,10 +3,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from config.evenements import CHAMPS_ESSENTIELS
-from donnees.dossiers import NOM_FICHE, NOM_SELECTION, RACINE, emplacement, emplacement_agenda, emplacement_annuaire, libelle_dossier, lister
+from donnees.dossiers import NOM_FICHE, NOM_SELECTION, RACINE, chemin, emplacement, emplacement_agenda, emplacement_annuaire, libelle_dossier, lister
 from donnees.fiche_evenement import FicheEvenement, renseigne
 from metier.agenda import Agenda, bornes, conflits, type_rdv
 from metier.budget import POSTE_ORGANISATION, Budget
+from metier.envies import EnviesClient
 from metier.messages import MODIFIABLES, Messagerie, detecter_messages
 from metier.prestataires import Annuaire, Carnet, reservations_en_double
 
@@ -115,7 +116,8 @@ def synthese(racine: Path = RACINE, maintenant: datetime | None = None) -> dict:
             "relances": sum(suggestion["type"] == "relance" for suggestion in suggestions),
             "a_preparer": sum(suggestion["type"] != "relance" for suggestion in suggestions),
             "confirmations": confirmations_attendues(agenda.rdvs, maintenant),
-            "a_definir": champs_a_definir(fiche) if a_surveiller(fiche, aujourd_hui) else []
+            "a_definir": champs_a_definir(fiche) if a_surveiller(fiche, aujourd_hui) else [],
+            "envies": EnviesClient(emplacement(dossier_id, "envies_data", racine), chemin(dossier_id, "envies", racine)).a_voir
         })
 
         resultat["paiements"] += [
@@ -131,7 +133,7 @@ def synthese(racine: Path = RACINE, maintenant: datetime | None = None) -> dict:
 
     resultat["a_faire"] = [
         element for element in resultat["a_faire"]
-        if any(element[cle] for cle in ("a_valider", "a_envoyer", "relances", "a_preparer", "confirmations", "a_definir"))
+        if any(element[cle] for cle in ("a_valider", "a_envoyer", "relances", "a_preparer", "confirmations", "a_definir", "envies"))
     ]
     resultat["doubles_reservations"] = [
         {**double, "dossier_id": double["dossier_ids"][0]} for double in reservations_en_double(toutes_reservations)

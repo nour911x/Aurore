@@ -9,6 +9,7 @@ from config import features
 from config.profils import ORGANISATEUR
 from donnees.dossiers import chemin
 from metier.devis import date_lisible
+from metier.envies import AIME, AIME_PAS
 from metier.galerie import CATEGORIES_PHOTO, TAGS_PHOTO, generer_autorisation_pdf, publiable, tag
 from metier.images import IMAGES_PAR_ELEMENT, ImagesMoodboard
 from metier.inspiration import CATEGORIES_BEAUTE, ELEMENTS_MOODBOARD, generer_moodboard_pdf, lien_maps
@@ -187,7 +188,52 @@ class VueInspiration(Vue):
         with st.container(key="inspiration-moodboard"):
             self.afficher_contenu_moodboard()
 
+    def afficher_envies_client(self):
+        envies = self.ctx.envies
+
+        if not envies.donnees["envoi"]:
+            return
+
+        nouvelles = envies.a_voir
+        envies.marquer_vu()
+        aimees = [(image, contenu) for image in envies.notees(AIME) if (contenu := envies.lire_aimee(image))]
+
+        with design.carte("envies-client"):
+            design.afficher_html(
+                design.titre_carte_html("Envies déposées par le client" + (" · nouveau" if nouvelles else ""))
+                + f'<p class="credit">Envoyées le {escape(date_lisible(envies.donnees["envoi"][:10]))}</p>'
+            )
+
+            if envies.style:
+                design.afficher_html(f"<p><b>Style repéré</b> : {escape(envies.style['titre'])}</p>")
+
+            for colonne, contenu in zip(st.columns(IMAGES_PAR_ELEMENT * 2), envies.lire_photos(), strict=False):
+                colonne.image(contenu, width="stretch")
+
+            if envies.donnees["lien_pinterest"]:
+                st.link_button("Ouvrir leur tableau Pinterest", envies.donnees["lien_pinterest"], icon=":material/push_pin:")
+
+            if aimees:
+                design.afficher_html(f"<p><b>Photos aimées</b> ({len(aimees)})</p>")
+
+                for colonne, (image, contenu) in zip(st.columns(IMAGES_PAR_ELEMENT * 2), aimees, strict=False):
+                    colonne.image(contenu, width="stretch")
+
+                    with colonne:
+                        design.afficher_html(credit_html(image))
+
+            design.afficher_html(f"<p>{pluriel(len(envies.notees(AIME_PAS)), 'photo écartée', 'photos écartées')}.</p>")
+
+            if envies.style and st.button("Partir de leur style pour le moodboard", icon=":material/auto_awesome:"):
+                self.ctx.inspiration.moodboard = dict(envies.style)
+                self.ctx.inspiration.sauvegarder()
+                self.composer_images()
+                st.rerun()
+
+
     def afficher_contenu_moodboard(self):
+        self.afficher_envies_client()
+
         with tete_section("moodboard", "Moodboard"):
             if st.button("Créer le moodboard à partir de la discussion", icon=":material/auto_awesome:"):
                 with st.spinner("AURORE compose votre moodboard…"):

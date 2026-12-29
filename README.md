@@ -24,7 +24,7 @@ La barre latérale permet de changer de dossier et d'en créer un nouveau (Maria
 
 ### Vues partagées, en lecture seule
 
-- **Clients** : le récap du dossier, la prise de rendez-vous avec l'organisateur, le suivi du budget et des factures, les invitations.
+- **Clients** : le récap du dossier, la prise de rendez-vous avec l'organisateur, le dépôt de leurs envies pour le moodboard, le suivi du budget et des factures, les invitations.
 - **Prestataire** : ses rendez-vous, ses devis et factures, et seulement les informations utiles à son métier (allergies pour le traiteur, musique pour le DJ, matériel technique pour l'audiovisuel et la salle…).
 
 Dans ces deux vues, l'IA consulte les données mais ne modifie rien.
@@ -100,7 +100,11 @@ L'application s'ouvre sur http://localhost:8501. Au tout premier lancement, des 
 | `NOM_ORGANISATEUR` | non | Nom affiché dans le menu et l'accueil |
 | `AURORE_DONNEES` | non | Dossier où enregistrer les données (par défaut, celui du projet) |
 | `GOOGLE_CALENDAR_ID` | non | Agenda Google à utiliser pour la synchronisation (par défaut, ton agenda principal) |
-| `AURORE_EMAIL_ORGANISATEUR` | non | Adresse qui reçoit, comme le client, l'invitation de chaque rendez-vous pris depuis l'espace client |
+| `AURORE_EMAIL_ORGANISATEUR` | non | Adresse de l'organisateur : invitée à chaque rendez-vous pris par un client, et destinataire des envies déposées pour le moodboard |
+| `AURORE_SMTP_HOTE` | non | Serveur d'envoi des e-mails (ex. `smtp.gmail.com`) |
+| `AURORE_SMTP_PORT` | non | Port STARTTLS du serveur (par défaut `587`) |
+| `AURORE_SMTP_UTILISATEUR` | non | Adresse qui envoie les e-mails d'AURORE |
+| `AURORE_SMTP_MOT_DE_PASSE` | non | Mot de passe d'application de cette adresse (jamais le mot de passe habituel du compte) |
 | `INSTAGRAM_TOKEN` | non | Jeton d'accès de l'API Instagram, pour publier depuis AURORE |
 | `INSTAGRAM_USER_ID` | non | Identifiant du compte Instagram professionnel |
 | `AURORE_URL_PUBLIQUE` | non | Adresse en ligne de l'application (ex. `https://aurore.streamlit.app`) : Instagram y télécharge l'image |
@@ -132,6 +136,18 @@ Les règles sont dans `metier/creneaux.py` : du lundi au samedi de 9 h à 19 h, 
 - **Organisateur** : mot de passe. Sans mot de passe défini, l'application reste fermée.
 - **Clients** : sur la page de connexion, « Vous êtes : Client », puis le code d'accès. L'organisateur le crée dans **Fiche client › Accès du client**, avec un lien direct équivalent. Code et lien ouvrent un seul dossier, en lecture seule, expirent au bout de 90 jours et se révoquent. Ils ne sont affichés qu'une fois.
 - **Prestataires** : ils n'ont pas d'espace. L'organisateur leur écrit depuis Messages.
+
+## Envies du client pour le moodboard
+
+Dans son espace, page **Nos envies**, le client dépose jusqu'à 6 photos d'inspiration (captures Pinterest ou Instagram, photos d'événements) et, s'il veut, le lien de son tableau Pinterest. Trois agents se passent la main (`llm/envies.py`) :
+
+1. **Style** : le modèle de vision lit jusqu'à 4 photos et en tire un style, une palette et des recherches d'images.
+2. **Propositions** : il cherche sur Openverse de vraies photos libres de droits, une par élément (décoration, fleurs, tenues…), jamais générées par IA. Le client répond « J'aime » ou « Je n'aime pas » ; une photo déjà notée ne revient pas.
+3. **Notification** : quand le client envoie, l'organisateur voit ses envies dans **Inspiration › Moodboard** et dans la cloche. Si le serveur d'envoi est configuré, il reçoit aussi un e-mail récapitulatif à `AURORE_EMAIL_ORGANISATEUR`, avec les photos en pièces jointes.
+
+L'organisateur peut ensuite partir du style du client pour son moodboard, en un clic. Le lien Pinterest est transmis tel quel : AURORE ne lit pas encore le contenu du tableau.
+
+Pour l'e-mail avec Gmail : activer la validation en deux étapes du compte, créer un **mot de passe d'application** (Compte Google › Sécurité), puis renseigner dans `.env` `AURORE_SMTP_HOTE=smtp.gmail.com`, `AURORE_SMTP_UTILISATEUR` et `AURORE_SMTP_MOT_DE_PASSE`. Sans ces variables, tout fonctionne, sans e-mail.
 
 ## Images du moodboard
 

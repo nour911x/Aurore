@@ -124,3 +124,12 @@ Chaque décision : le problème, le choix, ce qu'il coûte. Le détail de chaque
 - **Pourquoi pas l'API Gmail** : Google envoie lui-même l'invitation aux invités (`sendUpdates="all"`). L'accès déjà accordé (`calendar.events`) suffit, sans autorisation de plus.
 - **Coût** : l'organisateur ne valide pas avant : un créneau libre est réservé tout de suite. Il peut le supprimer depuis Planning, et Google prévient alors les invités s'il le supprime aussi dans Google Agenda.
 
+## 17. Envies du client : de vraies photos plutôt qu'un générateur d'images
+
+- **Problème** : le client a souvent ses idées sur Pinterest pendant que l'organisateur est occupé. Les mariés ne veulent pas d'un moodboard généré par IA : une image générée montre un décor qui n'existe pas et qu'aucun prestataire ne peut reproduire.
+- **Choix** : le client dépose ses photos dans son espace. `llm/envies.py` enchaîne trois agents : style (modèle de vision, qui lit les photos), propositions (vraies photos libres de droits d'Openverse, une par élément), notification (récapitulatif dans AURORE et par e-mail). L'IA sert à comprendre le goût du client et à chercher, pas à fabriquer des images.
+- **Retour du client** : « J'aime » garde la photo dans son dossier, « Je n'aime pas » l'écarte, et une photo déjà notée n'est plus proposée. L'organisateur voit les deux listes.
+- **E-mail** : par SMTP (`llm/courriel.py`), avec un mot de passe d'application écrit dans `.env` par l'organisateur. Pas d'API Gmail ni Outlook : une seule configuration, et l'envoi marche avec n'importe quelle boîte. Sans serveur configuré, ou si l'envoi échoue, les envies restent visibles dans AURORE (cloche et Moodboard) : rien ne se perd.
+- **Pinterest** : le lien du tableau est transmis, mais pas lu. Lire les épingles demande l'API Pinterest et une autorisation OAuth du client (étape suivante).
+- **Coût** : Openverse a moins de photos de mariage que Pinterest. Le modèle de vision lit 4 photos au plus par analyse (limite de Groq).
+

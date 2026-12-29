@@ -56,6 +56,9 @@ def points_a_traiter(element):
     if element["a_definir"]:
         points.append(f"à définir : {', '.join(element['a_definir'])}")
 
+    if element["envies"]:
+        points.append("nouvelles envies pour le moodboard")
+
     if element["confirmations"]:
         points.append(pluriel(len(element["confirmations"]), "confirmation attendue", "confirmations attendues"))
 
@@ -470,6 +473,10 @@ class VueAccueil(Vue):
         if element["a_definir"]:
             st.markdown(f"**À définir dans la fiche** : {', '.join(element['a_definir'])}")
             self.bouton_ouvrir("Compléter la fiche", "detail_fiche", element["dossier_id"], "fiche", principal=not messages)
+
+        if element["envies"]:
+            st.markdown("**Moodboard** : le client a envoyé ses envies")
+            self.bouton_ouvrir("Voir ses envies", "detail_envies", element["dossier_id"], "inspiration", "moodboard", principal=False)
 
         for rdv in element["confirmations"]:
             self.afficher_carton(
