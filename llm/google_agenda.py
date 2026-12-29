@@ -1,6 +1,7 @@
 import contextlib
 import importlib.util
 import os
+import uuid
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -96,13 +97,47 @@ def evenements(jours=7):
     ]
 
 
-def creer_evenement(titre, debut, duree_minutes, lieu=""):
-    corps = {
+def heure_locale(texte):
+    return datetime.fromisoformat(texte).astimezone().replace(tzinfo=None)
+
+
+def occupations(debut, fin):
+    """Les plages où l'agenda est pris, sans leur titre. Les journées entières et les événements marqués « disponible » ne bloquent rien."""
+    reponse = service().events().list(
+        calendarId=calendrier(), timeMin=en_iso(debut), timeMax=en_iso(fin), singleEvents=True, maxResults=250
+    ).execute()
+
+    return [
+        (heure_locale(evenement["start"]["dateTime"]), heure_locale(evenement["end"]["dateTime"]))
+        for evenement in reponse.get("items", [])
+        if "dateTime" in evenement.get("start", {}) and evenement.get("transparency") != "transparent"
+    ]
+
+
+def corps_evenement(titre, debut, duree_minutes, lieu="", description=""):
+    return {
         "summary": titre,
         "location": lieu,
+        "description": description,
         "start": {"dateTime": en_iso(debut)},
         "end": {"dateTime": en_iso(debut + timedelta(minutes=duree_minutes))},
         "reminders": {"useDefault": False, "overrides": [{"method": "popup", "minutes": RAPPEL_MINUTES}]}
     }
 
+
+def creer_evenement(titre, debut, duree_minutes, lieu=""):
+    corps = corps_evenement(titre, debut, duree_minutes, lieu)
+
     return service().events().insert(calendarId=calendrier(), body=corps).execute()["id"]
+
+
+def inviter(titre, debut, duree_minutes, invites, description=""):
+    """Crée l'événement avec un lien Google Meet ; Google envoie lui-même l'invitation par e-mail à chaque invité."""
+    corps = {
+        **corps_evenement(titre, debut, duree_minutes, description=description),
+        "attendees": [{"email": adresse} for adresse in dict.fromkeys(invites) if adresse],
+        "conferenceData": {"createRequest": {"requestId": uuid.uuid4().hex, "conferenceSolutionKey": {"type": "hangoutsMeet"}}}
+    }
+    evenement = service().events().insert(calendarId=calendrier(), body=corps, conferenceDataVersion=1, sendUpdates="all").execute()
+
+    return {"id": evenement["id"], "meet": evenement.get("hangoutLink", "")}

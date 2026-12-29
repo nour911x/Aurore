@@ -116,3 +116,11 @@ Chaque décision : le problème, le choix, ce qu'il coûte. Le détail de chaque
 - **Abandonné** : les brouillons de mails dans Outlook (`outlook_brouillon`). Google Agenda n'a pas d'équivalent ; les brouillons demanderaient l'API Gmail, une autorisation de plus que l'agenda.
 - **Coût** : l'autorisation se fait dans le navigateur de la machine qui fait tourner AURORE, donc la fonction convient à un usage local, pas à un hébergement partagé. Tant que l'application Google est « En test », le jeton expire après 7 jours. Les rendez-vous déjà envoyés à Outlook n'ont pas de `google_id` : ils partent vers Google à la première synchronisation.
 
+## 16. Secrétariat automatisé : trois agents pour un rendez-vous client
+
+- **Problème** : l'organisateur est souvent en rendez-vous quand un client veut le voir. Prendre un créneau demandait des allers-retours de messages. Siri ou un assistant vocal crée un événement, mais ne sait ni pour quel client, ni si l'organisateur est pris avec un autre.
+- **Choix** : le client réserve lui-même depuis son espace, par la page Rendez-vous ou par la discussion. `llm/secretariat.py` enchaîne trois agents : disponibilités (agenda d'AURORE de tous les clients et Google Agenda), réservation (événement Google avec lien Meet, et rendez-vous dans AURORE), notification (invités et texte de l'invitation). Les règles de créneau sont du code testé (`metier/creneaux.py`), pas une consigne au LLM.
+- **Garde-fous** : `demander_rdv` est le seul outil d'écriture de l'espace client, et l'organisateur ne l'a pas. Le client apprend seulement si un moment est libre, jamais avec qui l'organisateur est pris. L'invitation est lue par le client : elle ne contient ni budget ni honoraires. Trois rendez-vous à venir au plus par client.
+- **Pourquoi pas l'API Gmail** : Google envoie lui-même l'invitation aux invités (`sendUpdates="all"`). L'accès déjà accordé (`calendar.events`) suffit, sans autorisation de plus.
+- **Coût** : l'organisateur ne valide pas avant : un créneau libre est réservé tout de suite. Il peut le supprimer depuis Planning, et Google prévient alors les invités s'il le supprime aussi dans Google Agenda.
+

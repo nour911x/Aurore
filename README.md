@@ -24,7 +24,7 @@ La barre latérale permet de changer de dossier et d'en créer un nouveau (Maria
 
 ### Vues partagées, en lecture seule
 
-- **Clients** : le récap du dossier, les prochains rendez-vous, le suivi du budget et des factures, les invitations.
+- **Clients** : le récap du dossier, la prise de rendez-vous avec l'organisateur, le suivi du budget et des factures, les invitations.
 - **Prestataire** : ses rendez-vous, ses devis et factures, et seulement les informations utiles à son métier (allergies pour le traiteur, musique pour le DJ, matériel technique pour l'audiovisuel et la salle…).
 
 Dans ces deux vues, l'IA consulte les données mais ne modifie rien.
@@ -100,6 +100,7 @@ L'application s'ouvre sur http://localhost:8501. Au tout premier lancement, des 
 | `NOM_ORGANISATEUR` | non | Nom affiché dans le menu et l'accueil |
 | `AURORE_DONNEES` | non | Dossier où enregistrer les données (par défaut, celui du projet) |
 | `GOOGLE_CALENDAR_ID` | non | Agenda Google à utiliser pour la synchronisation (par défaut, ton agenda principal) |
+| `AURORE_EMAIL_ORGANISATEUR` | non | Adresse qui reçoit, comme le client, l'invitation de chaque rendez-vous pris depuis l'espace client |
 | `INSTAGRAM_TOKEN` | non | Jeton d'accès de l'API Instagram, pour publier depuis AURORE |
 | `INSTAGRAM_USER_ID` | non | Identifiant du compte Instagram professionnel |
 | `AURORE_URL_PUBLIQUE` | non | Adresse en ligne de l'application (ex. `https://aurore.streamlit.app`) : Instagram y télécharge l'image |
@@ -115,6 +116,16 @@ AURORE peut lire ton Google Agenda, y créer des rendez-vous et y envoyer ceux d
 3. Au premier usage (bouton « Envoyer mes rendez-vous vers Google Agenda » ou demande à l'agent), une fenêtre Google s'ouvre dans le navigateur de la machine qui fait tourner AURORE : autoriser l'accès. Le jeton est gardé dans `token.json` (ignoré par git).
 
 Le jeton d'une application en test expire au bout de 7 jours : AURORE rouvre alors la fenêtre d'autorisation. L'accès demandé se limite aux événements du calendrier (`calendar.events`).
+
+## Prise de rendez-vous par le client
+
+Dans son espace, page **Rendez-vous**, ou en écrivant à AURORE (« je voudrais un rendez-vous demain à 17 h »), le client réserve un créneau avec l'organisateur. Trois agents se passent la main (`llm/secretariat.py`) :
+
+1. **Disponibilités** : il regarde l'agenda d'AURORE (tous les clients) et, s'il est branché, Google Agenda. Il dit seulement « libre » ou « pris », jamais avec qui. Si c'est pris, il propose les 3 créneaux libres les plus proches.
+2. **Réservation** : il crée l'événement dans Google Agenda avec un lien **Google Meet**, et l'ajoute à l'agenda d'AURORE (« réservé par le client »).
+3. **Notification** : il choisit qui est invité (le client et `AURORE_EMAIL_ORGANISATEUR`) et le texte de l'invitation, qui ne contient rien d'interne au dossier. Google envoie lui-même l'e-mail d'invitation.
+
+Les règles sont dans `metier/creneaux.py` : du lundi au samedi de 9 h à 19 h, au moins 2 heures à l'avance, au plus 60 jours, 30, 60 ou 90 minutes, et 3 rendez-vous à venir au plus par client. Sans Google, le rendez-vous est quand même posé dans l'agenda d'AURORE, sans lien Meet.
 
 ## Accès
 

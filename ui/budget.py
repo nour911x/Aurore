@@ -158,7 +158,7 @@ class VueBudget(Vue):
             else:
                 continue
 
-            if cle and alerte.button("Marquer payée", key=f"{cle}_alerte_payee_{facture['poste']}_{facture['libelle']}"):
+            if cle and alerte.button("Marquer payée", key=f"{cle}_alerte_payee_{index}"):
                 budget.marquer_payee(facture["poste"], facture["libelle"])
                 st.rerun()
 

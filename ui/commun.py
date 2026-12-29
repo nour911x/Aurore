@@ -57,7 +57,7 @@ ESPACES = {
     ORGANISATEUR: [
         "accueil", "liste_clients", "messages", "fiche", "planning", "budget", "invites", "inspiration", "statistiques"
     ],
-    CLIENTS: ["recap", "budget_client", "invitations", "discussion"]
+    CLIENTS: ["recap", "rendez_vous", "budget_client", "invitations", "discussion"]
 }
 
 

@@ -3,6 +3,7 @@ from datetime import datetime
 
 from config.profils import CLIENTS, ORGANISATEUR
 from llm import google_agenda
+from llm.secretariat import Secretariat
 from metier.devis import lignes_valides, totaux
 from metier.invites import GROUPES, REGIMES, STATUTS_INVITE, nouvel_invite
 from metier.messages import EMETTEUR_AURORE, NOMS_CLIENTS, TYPES_MESSAGE, destinataire_clients, destinataire_prestataire, suggestion
@@ -152,9 +153,29 @@ OUTILS_GOOGLE = [
 
 OUTILS_LECTURE = ("consulter_", "google_agenda")
 
+OUTILS_RENDEZ_VOUS = [
+    outil(
+        "consulter_creneaux",
+        "Dit si l'organisateur est libre à une date et une heure, et sinon propose les créneaux libres les plus proches. "
+        "Ne dit jamais ce qui l'occupe.",
+        {"date_heure": DATE_HEURE, "duree_minutes": ENTIER},
+        ["date_heure"]
+    ),
+    outil(
+        "demander_rdv",
+        "Réserve un rendez-vous avec l'organisateur sur un créneau libre (vérifie d'abord consulter_creneaux). "
+        "Une invitation avec un lien Google Meet part par e-mail au client et à l'organisateur. "
+        "email : seulement si le client en donne une ; sinon celle de la fiche est utilisée." + CONFIRMATION,
+        {"date_heure": DATE_HEURE, "objet": TEXTE, "duree_minutes": ENTIER, "email": TEXTE},
+        ["date_heure", "objet"]
+    )
+]
+
 OUTILS_PAR_ESPACE = {
-    CLIENTS: {"consulter_agenda", "consulter_budget", "consulter_invites", "consulter_deroule"}
+    CLIENTS: {"consulter_agenda", "consulter_budget", "consulter_invites", "consulter_deroule", "consulter_creneaux", "demander_rdv"}
 }
+
+RESERVES_AUX_CLIENTS = {"demander_rdv"}
 
 
 def lire_date_heure(texte):
@@ -190,13 +211,20 @@ class Outils:
         self.espace = espace
 
     def schemas(self):
-        schemas = OUTILS + (OUTILS_GOOGLE if self.avec_google else [])
+        schemas = OUTILS + OUTILS_RENDEZ_VOUS + (OUTILS_GOOGLE if self.avec_google else [])
         autorises = OUTILS_PAR_ESPACE.get(self.espace)
 
         return [schema for schema in schemas if self.est_permis(schema["function"]["name"], autorises)]
 
     def est_permis(self, nom, autorises):
-        return autorises is None or nom in autorises
+        if autorises is None:
+            return nom not in RESERVES_AUX_CLIENTS
+
+        return nom in autorises
+
+    @property
+    def secretariat(self):
+        return Secretariat(self.agenda, self.fiche_evenement, self.avec_google)
 
     def executer(self, nom, arguments):
         noms_autorises = {schema["function"]["name"] for schema in self.schemas()}
@@ -230,6 +258,16 @@ class Outils:
             return {"erreur": "conflit d'horaire", "rdv_existant": conflit}
 
         return {"statut": "rendez-vous créé", "titre": titre, "debut": debut}
+
+    def consulter_creneaux(self, date_heure, duree_minutes=60):
+        verification = self.secretariat.verifier(lire_date_heure(date_heure), duree_minutes)
+
+        return {**verification, "propositions": [f"{moment:%Y-%m-%d %H:%M}" for moment in verification["propositions"]]}
+
+    def demander_rdv(self, date_heure, objet, duree_minutes=60, email=""):
+        rdv = self.secretariat.reserver(lire_date_heure(date_heure), objet, email, duree_minutes)
+
+        return {"statut": rdv["message"], "objet": rdv["titre"], "debut": rdv["date_heure"], "visio": bool(rdv["meet"])}
 
     def supprimer_rdv(self, titre, date_heure):
         debut = lire_date_heure(date_heure)

@@ -1,6 +1,6 @@
 import io
 import re
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -141,6 +141,30 @@ def test_chaque_ecran_s_affiche_avec_des_donnees(profil, onglet, section):
     page.run()
 
     assert not page.exception
+
+
+def test_le_client_reserve_un_rendez_vous_depuis_sa_page():
+    page, dossier_id = ecran_du_mariage(CLIENTS, "rendez_vous")
+    page.run()
+    jour = date.today() + timedelta(days=40)
+
+    while jour.weekday() == 6:
+        jour += timedelta(days=1)
+
+    page.date_input[0].set_value(jour)
+    page.time_input[0].set_value(time(9, 0))
+    champ(page, "Votre e-mail, pour recevoir l'invitation").set_value("lea@exemple.fr")
+    bouton(page, "Vérifier et réserver").click().run()
+    propositions = [bouton for bouton in page.button if (bouton.key or "").startswith("proposition_rdv_")]
+
+    if propositions:
+        propositions[0].click().run()
+
+    reserves = [rdv for rdv in Agenda(emplacement_agenda()).tous if rdv.get("origine") == "client"]
+
+    assert not page.exception
+    assert [rdv["dossier_id"] for rdv in reserves] == [dossier_id]
+    assert any("Rendez-vous réservé" in texte.value for texte in page.markdown)
 
 
 def test_un_lien_impose_sa_vue_et_son_dossier():

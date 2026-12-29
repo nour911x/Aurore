@@ -49,6 +49,7 @@ from ui.inspiration import VueInspiration
 from ui.invites import VueInvites
 from ui.messages import VueMessages
 from ui.planning import VuePlanning
+from ui.rendez_vous import VueRendezVous
 from ui.statistiques import VueStatistiques
 from ui.vues_partagees import VuesPartagees
 
@@ -309,6 +310,7 @@ class InterfaceUtilisateur(Vue):
                 "liste_clients": VueClients(self.ctx).afficher_clients,
                 "statistiques": VueStatistiques(self.ctx).afficher_statistiques,
                 "recap": VuesPartagees(self.ctx).afficher_recap_client,
+                "rendez_vous": VueRendezVous(self.ctx).afficher_rendez_vous,
                 "budget_client": VuesPartagees(self.ctx).afficher_budget_client,
                 "invitations": VuesPartagees(self.ctx).afficher_invitations,
                 "discussion": lambda: VueDiscussion(self.ctx).afficher_discussion(profil),

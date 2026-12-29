@@ -151,6 +151,7 @@ ONGLETS = {
     "inspiration": ":material/palette: Inspiration & galerie",
     "discussion": ":material/chat: Discussion",
     "recap": ":material/folder_shared: Notre événement",
+    "rendez_vous": ":material/event_available: Rendez-vous",
     "budget_client": ":material/payments: Budget",
     "invitations": ":material/mail: Invitations"
 }
@@ -182,6 +183,7 @@ RACCOURCIS = [
 
 RACCOURCIS_CLIENTS = [
     ("agenda", ":material/calendar_month:", "Nos prochains rendez-vous", "Quels sont nos prochains rendez-vous ?"),
+    ("rdv", ":material/event_available:", "Prendre rendez-vous", "Je voudrais un rendez-vous avec notre organisateur demain à 17 h."),
     ("budget", ":material/payments:", "Où en est le budget ?", "Où en est notre budget et que reste-t-il à payer ?"),
     ("invites", ":material/groups:", "Réponses des invités", "Combien d'invités ont répondu ?")
 ]

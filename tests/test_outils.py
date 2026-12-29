@@ -20,6 +20,15 @@ from metier.prestataires import Annuaire, Carnet
 DEMAIN = f"{datetime.now() + timedelta(days=1):%Y-%m-%d} 10:00"
 
 
+def jour_ouvre_a_10h():
+    jour = datetime.now() + timedelta(days=2)
+
+    while jour.weekday() == 6:
+        jour += timedelta(days=1)
+
+    return f"{jour:%Y-%m-%d} 10:00"
+
+
 @pytest.fixture
 def outils(tmp_path):
     def ou(nom):
@@ -160,6 +169,40 @@ def test_une_synchronisation_interrompue_garde_ce_qui_est_deja_parti(outils, tmp
     relu = Agenda(Emplacement(tmp_path, "lea", "agenda"), "lea")
 
     assert {rdv["titre"]: rdv.get("google_id") for rdv in relu.rdvs} == {"Premier": "id-1", "Second": None}
+
+
+def test_seul_le_client_peut_demander_un_rendez_vous(outils):
+    noms = lambda: {schema["function"]["name"] for schema in outils.schemas()}  # noqa: E731
+
+    assert "consulter_creneaux" in noms() and "demander_rdv" not in noms()
+
+    outils.pour_espace(CLIENTS)
+    assert {"consulter_creneaux", "demander_rdv"} <= noms()
+    assert not {"creer_rdv", "supprimer_rdv", "ajouter_facture"} & noms()
+
+
+def test_le_client_verifie_puis_reserve_un_creneau(outils):
+    outils.pour_espace(CLIENTS)
+    outils.fiche_evenement.donnees.update({"noms": "Léa et Tom", "email": "lea@exemple.fr"})
+    creneau = jour_ouvre_a_10h()
+
+    assert executer(outils, "consulter_creneaux", date_heure=creneau)["libre"] is True
+
+    resultat = executer(outils, "demander_rdv", date_heure=creneau, objet="Point d'avancement")
+    verification = executer(outils, "consulter_creneaux", date_heure=creneau)
+
+    assert "réservé" in resultat["statut"]
+    assert resultat["visio"] is False
+    assert verification["libre"] is False
+    assert verification["propositions"][0].endswith("11:00")
+    assert outils.actions == ["demander rdv"]
+
+
+def test_sans_adresse_e_mail_la_demande_est_refusee_proprement(outils):
+    outils.pour_espace(CLIENTS)
+
+    assert "e-mail" in executer(outils, "demander_rdv", date_heure=jour_ouvre_a_10h(), objet="Point")["erreur"]
+    assert outils.agenda.rdvs == []
 
 
 def test_l_agent_peut_distinguer_l_agenda_d_aurore_et_google_agenda():
