@@ -10,6 +10,13 @@ from ui.web import ciel
 CLE_CLOCHE = "cloche_liste"
 
 
+def onglet_a_traiter(element):
+    if element["a_definir"]:
+        return "fiche"
+
+    return "inspiration" if element["envies"] and not element["a_valider"] + element["a_envoyer"] else "messages"
+
+
 def afficher_ciel(bascule):
     ciel(key="ciel", data={"bascule": bascule})
 
@@ -51,7 +58,7 @@ class VueBarre(Vue):
             for element in a_faire:
                 st.button(
                     element["dossier"], key=f"cloche_{element['dossier_id']}", type="tertiary",
-                    on_click=self.ouvrir_depuis_cloche, args=(element["dossier_id"], "fiche" if element["a_definir"] else "messages")
+                    on_click=self.ouvrir_depuis_cloche, args=(element["dossier_id"], onglet_a_traiter(element))
                 )
 
 

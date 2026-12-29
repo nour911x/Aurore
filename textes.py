@@ -152,6 +152,7 @@ ONGLETS = {
     "discussion": ":material/chat: Discussion",
     "recap": ":material/folder_shared: Notre événement",
     "rendez_vous": ":material/event_available: Rendez-vous",
+    "envies": ":material/palette: Nos envies",
     "budget_client": ":material/payments: Budget",
     "invitations": ":material/mail: Invitations"
 }

@@ -43,6 +43,7 @@ from ui.contexte import Vue
 from ui.design import icone, sans_icone
 from ui.discussion import VueDiscussion
 from ui.documents import VueDocuments
+from ui.envies import VueEnvies
 from ui.fiche import VueFiche
 from ui.habillage import DOSSIER_VIDE, DOSSIER_VIDE_PARTAGE, compte_a_rebours, details_dossier_html, jours_restants, nom_organisateur, salutation
 from ui.inspiration import VueInspiration
@@ -311,6 +312,7 @@ class InterfaceUtilisateur(Vue):
                 "statistiques": VueStatistiques(self.ctx).afficher_statistiques,
                 "recap": VuesPartagees(self.ctx).afficher_recap_client,
                 "rendez_vous": VueRendezVous(self.ctx).afficher_rendez_vous,
+                "envies": VueEnvies(self.ctx).afficher_envies,
                 "budget_client": VuesPartagees(self.ctx).afficher_budget_client,
                 "invitations": VuesPartagees(self.ctx).afficher_invitations,
                 "discussion": lambda: VueDiscussion(self.ctx).afficher_discussion(profil),

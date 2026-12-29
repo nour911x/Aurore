@@ -22,6 +22,7 @@ from metier.achats_salle import POSTE_BUDGET
 from metier.agenda import Agenda
 from metier.budget import Budget
 from metier.documents import Documents
+from metier.envies import AIME, EnviesClient
 from metier.galerie import Galerie
 from metier.inspiration import Inspiration
 from metier.invites import ListeInvites, nouvel_invite
@@ -599,6 +600,41 @@ def test_moodboard_cree_avec_ses_images(monkeypatch):
     images = charger_donnees(emplacement(dossier_id, "inspiration_data"), {})["moodboard"]["images"]
     assert sorted(images) == ["Décoration", "Fleurs"]
     assert "Autres images" in [bouton.label for bouton in page.button]
+
+
+def test_le_client_depose_ses_envies_et_l_organisateur_les_retrouve(monkeypatch):
+    from metier.images import BanqueImages
+    from tests.test_envies import STYLE, banque
+    from tests.test_images import image_png
+
+    fausse = banque()
+    monkeypatch.setattr(BanqueImages, "lire_url", lambda self, url: fausse.lire_url(url))
+    monkeypatch.setattr(AgentConversation, "lire_style", lambda self, images, elements, type_evenement: STYLE)
+    monkeypatch.delenv("AURORE_SMTP_HOTE", raising=False)
+    page, dossier_id = ecran_du_mariage(CLIENTS, "envies")
+    envies = EnviesClient(emplacement(dossier_id, "envies_data"), chemin(dossier_id, "envies"))
+    envies.ajouter_photo(image_png())
+    page.run()
+    bouton(page, "Analyser notre style").click().run()
+    next(bouton for bouton in page.button if (bouton.key or "").startswith("avis_aime_")).click().run()
+    bouton(page, "Envoyer à notre organisateur").click().run()
+    envies.charger()
+
+    assert not page.exception
+    assert any("Bohème terracotta" in texte.value for texte in page.markdown)
+    assert len(envies.notees(AIME)) == 1 and envies.a_voir
+    assert next(element for element in synthese()["a_faire"] if element["dossier_id"] == dossier_id)["envies"]
+
+    organisateur = nouvelle_page(onglet="inspiration", section="moodboard")
+    organisateur.session_state["dossier_actif"] = dossier_id
+    organisateur.run()
+    bouton(organisateur, "Partir de leur style pour le moodboard").click().run()
+    envies.charger()
+
+    assert not organisateur.exception
+    assert any("Envies déposées par le client" in texte.value for texte in organisateur.markdown)
+    assert Inspiration(emplacement(dossier_id, "inspiration_data")).moodboard["titre"] == "Bohème terracotta"
+    assert not envies.a_voir
 
 
 def test_l_adresse_postale_est_cachee_aux_clients_et_exportee_pour_l_organisateur():
