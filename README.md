@@ -4,6 +4,8 @@
 
 AURORE est un assistant pour les organisateurs d'événements : wedding planners, mais aussi organisateurs de baby showers, d'anniversaires, d'EVJF, de fiançailles, de crémaillères et d'événements d'entreprise (séminaires, conférences, team building, soirées de gala). L'application rassemble au même endroit les dossiers clients, le calendrier, les prestataires, le budget, les devis, les invités et les messages. Une IA (Groq) prépare le travail, et l'organisateur garde toujours la main.
 
+**Pour qui ?** L'organisateur paie l'outil et s'en sert comme d'un CRM pour tous ses dossiers. Il ouvre à chaque client un espace personnel, par un code d'accès : le client y suit son événement, prend rendez-vous et dépose ses envies, même quand l'organisateur est occupé.
+
 Application Streamlit, en Python.
 
 ## Fonctionnalités
@@ -12,22 +14,68 @@ Application Streamlit, en Python.
 
 | Onglet | Ce qu'on y fait |
 |---|---|
-| **Accueil** | La journée sur tous les dossiers : rendez-vous du jour, choses à faire (messages à valider, relances, confirmations attendues, champs encore « À définir » à J-45 et moins), paiements en retard ou à 7 jours, dossiers à surveiller, conflits d'agenda et prestataires réservés deux fois le même jour. Chaque ligne ouvre le bon dossier. |
+| **Accueil** | La journée sur tous les dossiers : rendez-vous du jour, choses à faire (messages à valider, relances, confirmations attendues, champs encore « À définir » à J-45 et moins, nouvelles envies d'un client), paiements en retard ou à 7 jours, dossiers à surveiller, conflits d'agenda et prestataires réservés deux fois le même jour. Chaque ligne ouvre le bon dossier. |
 | **Messages** | La discussion avec AURORE et les messages à préparer, relire, valider puis envoyer. |
 | **Fiche client** | Les champs du dossier selon le type d'événement, les consentements RGPD, l'historique des échanges, l'export et la suppression des données. |
-| **Planning** | Les rendez-vous, avec type, confirmation et briefing automatique dans les 24 h ; le déroulé du jour J ; le plan de salle. |
+| **Planning** | Les rendez-vous, avec type, confirmation et briefing automatique dans les 24 h (ceux réservés par un client sont signalés, avec leur lien Meet) ; le déroulé du jour J ; le plan de salle ; la salle en 3D, installée dans un lieu du catalogue et habillée selon le style du client. |
 | **Budget & devis** | Les postes, les factures et leurs échéances ; des devis en PDF qui, une fois acceptés, créent l'acompte et le solde ; les documents du dossier (contrats, devis reçus), rangés au même endroit. |
 | **Invités** | La liste (avec l'adresse postale), l'import de contacts avec aperçu, les faire-parts (par message ou par courrier, avec le fichier d'adresses pour l'imprimeur) et le récapitulatif pour le traiteur. |
-| **Inspiration & galerie** | Le moodboard (ambiance, palette, mots-clés et images libres de droits avec leurs crédits), les photos taguées décor / avec personnes, le droit à l'image, les avis. |
+| **Inspiration & galerie** | Les envies envoyées par le client, puis le moodboard (ambiance, palette, mots-clés et images libres de droits avec leurs crédits), les photos taguées décor / avec personnes, le droit à l'image, les avis. |
 
 La barre latérale permet de changer de dossier et d'en créer un nouveau (Mariage, Baby shower, Anniversaire, Entreprise ou Autre). Un dossier Entreprise a ses propres champs : entreprise cliente, format et facturation ; la facturation reste interne et n'est jamais montrée aux prestataires. Le matériel technique (vidéoprojecteur pour un diaporama, sono et micros, éclairage, piste lumineuse…) se note pour tous les types d'événements. Changer le type d'un dossier demande une confirmation : les champs propres à l'ancien type sont masqués, pas supprimés. La zone de saisie en bas de page comprend le langage naturel : « ajoute une dégustation jeudi 14h ».
 
-### Vues partagées, en lecture seule
+### Espace client
 
-- **Clients** : le récap du dossier, la prise de rendez-vous avec l'organisateur, le dépôt de leurs envies pour le moodboard, le suivi du budget et des factures, les invitations.
-- **Prestataire** : ses rendez-vous, ses devis et factures, et seulement les informations utiles à son métier (allergies pour le traiteur, musique pour le DJ, matériel technique pour l'audiovisuel et la salle…).
+| Page | Ce qu'on y fait |
+|---|---|
+| **Notre événement** | Le récap du dossier et les prochains rendez-vous. |
+| **Rendez-vous** | Réserver un créneau avec l'organisateur : AURORE vérifie qu'il est libre, propose d'autres heures sinon, et envoie l'invitation avec un lien Google Meet. |
+| **Nos envies** | Déposer ses photos d'inspiration, recevoir de vraies photos proposées selon son style, dire « J'aime » ou « Je n'aime pas », puis tout envoyer à l'organisateur. |
+| **Budget** | Le suivi du budget et des factures. |
+| **Invitations** | La liste des invités et leurs réponses. |
+| **Discussion** | Poser ses questions à AURORE. |
 
-Dans ces deux vues, l'IA consulte les données mais ne modifie rien.
+Le client ne modifie pas le dossier, et ne voit ni la facturation interne ni l'adresse postale des invités. Il n'écrit que deux choses, vérifiées par le code : une demande de rendez-vous (3 à venir au plus) et ses envies pour le moodboard. Dans la discussion, l'IA consulte les données ; son seul outil d'écriture est la demande de rendez-vous, après un « oui » du client.
+
+Les prestataires n'ont pas d'espace : l'organisateur leur écrit depuis Messages, et ils ne reçoivent que ce qui est utile à leur métier (allergies pour le traiteur, musique pour le DJ…).
+
+### Les agents d'AURORE
+
+Trois demandes du client passent chacune par plusieurs agents, qui ont chacun un seul rôle. Les règles (horaires, options possibles, qui voit quoi) sont dans du code testé, pas dans les consignes de l'IA.
+
+```mermaid
+flowchart LR
+    subgraph RDV["Rendez-vous · llm/secretariat.py"]
+        C1([Client : « demain à 17 h »]) --> D[Disponibilités<br/>agenda AURORE + Google]
+        D -->|libre| R[Réservation<br/>événement + lien Meet]
+        D -->|pris| P[3 créneaux proposés] --> C1
+        R --> N1[Notification<br/>invités, texte sans données internes]
+        N1 --> G[(Google envoie<br/>les invitations)]
+    end
+
+    subgraph ENV["Envies · llm/envies.py"]
+        C2([Client : ses photos]) --> S[Style<br/>modèle de vision]
+        S --> PR[Propositions<br/>vraies photos Openverse]
+        PR -->|J'aime / Je n'aime pas| C2
+        C2 -->|Envoyer| N2[Notification<br/>cloche + e-mail]
+    end
+
+    subgraph DEC["Salle · llm/decorateur.py"]
+        O([Organisateur : un lieu]) --> DE[Décorateur<br/>chaises, fleurs, lumières, arche]
+        S -. style .-> DE
+        DE --> T[Salle 3D + liste d'achats]
+    end
+```
+
+| Agent | Fichier | Il reçoit | Il rend |
+|---|---|---|---|
+| Disponibilités | `llm/secretariat.py` | un moment et une durée | libre ou pris, et 3 créneaux libres (jamais avec qui l'organisateur est pris) |
+| Réservation | `llm/secretariat.py` | un créneau libre | l'événement Google avec son lien Meet, et le rendez-vous dans AURORE |
+| Notification (rendez-vous) | `llm/secretariat.py` | le rendez-vous | la liste des invités et le texte de l'invitation |
+| Style | `llm/envies.py` | jusqu'à 4 photos | un style, une palette, des recherches d'images |
+| Propositions | `llm/envies.py` | le style et les photos déjà vues | une vraie photo libre de droits par élément |
+| Notification (envies) | `llm/envies.py` | les envies et les avis | l'alerte dans la cloche et l'e-mail récapitulatif |
+| Décorateur | `llm/decorateur.py` | le style et le lieu | l'habillage, deux couleurs et une phrase d'explication |
 
 ### Messages : toujours une validation humaine
 
@@ -73,7 +121,7 @@ Dans `config/features.py`. Un module désactivé n'apparaît pas dans l'interfac
 | `SALLE_DEPUIS_PHOTO` | `True` | Plan de salle créé à partir d'une photo, d'un plan ou d'un croquis |
 | `PLAN_ACHETABLE` | `True` | Dans la 3D, un clic sur une chaise, une table ou un élément ouvre sa fiche (prix, quantité, lien vers le produit) |
 | `VENDOR_RECOMMENDATIONS` | `False` | Recommandations de boutiques et de maquilleurs |
-| `CLIENT_PORTAL` | `True` | Vue Clients (lecture seule) |
+| `CLIENT_PORTAL` | `True` | Espace client |
 
 ## Lancer le projet
 
@@ -134,7 +182,7 @@ Les règles sont dans `metier/creneaux.py` : du lundi au samedi de 9 h à 19 h, 
 ## Accès
 
 - **Organisateur** : mot de passe. Sans mot de passe défini, l'application reste fermée.
-- **Clients** : sur la page de connexion, « Vous êtes : Client », puis le code d'accès. L'organisateur le crée dans **Fiche client › Accès du client**, avec un lien direct équivalent. Code et lien ouvrent un seul dossier, en lecture seule, expirent au bout de 90 jours et se révoquent. Ils ne sont affichés qu'une fois.
+- **Clients** : sur la page de connexion, « Vous êtes : Client », puis le code d'accès. L'organisateur le crée dans **Fiche client › Accès du client**, avec un lien direct équivalent. Code et lien ouvrent un seul dossier, l'espace client décrit plus haut, expirent au bout de 90 jours et se révoquent. Ils ne sont affichés qu'une fois.
 - **Prestataires** : ils n'ont pas d'espace. L'organisateur leur écrit depuis Messages.
 
 ## Envies du client pour le moodboard
@@ -145,7 +193,9 @@ Dans son espace, page **Nos envies**, le client dépose jusqu'à 6 photos d'insp
 2. **Propositions** : il cherche sur Openverse de vraies photos libres de droits, une par élément (décoration, fleurs, tenues…), jamais générées par IA. Le client répond « J'aime » ou « Je n'aime pas » ; une photo déjà notée ne revient pas.
 3. **Notification** : quand le client envoie, l'organisateur voit ses envies dans **Inspiration › Moodboard** et dans la cloche. Si le serveur d'envoi est configuré, il reçoit aussi un e-mail récapitulatif à `AURORE_EMAIL_ORGANISATEUR`, avec les photos en pièces jointes.
 
-L'organisateur peut ensuite partir du style du client pour son moodboard, en un clic. Le lien Pinterest est transmis tel quel : AURORE ne lit pas encore le contenu du tableau.
+L'organisateur peut ensuite partir du style du client pour son moodboard, en un clic.
+
+**Pinterest** : lire les épingles d'un tableau demande l'API Pinterest et une application validée par Pinterest. Nous avons fait la demande, et elle a été refusée. Le lien du tableau est donc transmis tel quel à l'organisateur, qui l'ouvre d'un clic, et le client dépose des captures d'écran. Si l'accès est accordé un jour, seule la source des images change : l'agent Style reçoit une liste d'images, d'où qu'elles viennent.
 
 Pour l'e-mail avec Gmail : activer la validation en deux étapes du compte, créer un **mot de passe d'application** (Compte Google › Sécurité), puis renseigner dans `.env` `AURORE_SMTP_HOTE=smtp.gmail.com`, `AURORE_SMTP_UTILISATEUR` et `AURORE_SMTP_MOT_DE_PASSE`. Sans ces variables, tout fonctionne, sans e-mail.
 
@@ -213,11 +263,11 @@ Les tests couvrent la logique métier, les PDF, l'agent et ses outils, la sécur
 app.py                point d'entrée : connexion, puis interface
 DECISIONS.md          choix techniques et leurs limites
 textes.py             libellés de l'interface, noms propres, pluriels
-config/               evenements.py (types et champs par type), features.py (flags), profils.py (les trois vues)
+config/               evenements.py (types et champs par type), features.py (flags), profils.py (organisateur et clients)
 ui/                   contexte.py (état du dossier ouvert), interface.py (mise en page), une vue par page, design.py (composants), styles/ (jetons, coquille, widgets, composants, une feuille par page), habillage.py (frise, plan)
-metier/               agenda, budget, devis, messages, invités, galerie, images du moodboard, jour J, accueil, RGPD
+metier/               agenda, créneaux de rendez-vous, budget, devis, messages, invités, galerie, images et envies du moodboard, jour J, salle, lieux et habillage, achats, accueil, RGPD
 donnees/              base SQLite, reprise des anciens JSON, dossiers clients, fiche, démonstration
-llm/                  agent Groq, outils de l'agent, Google Agenda, prompt système
+llm/                  agent Groq et ses outils, secrétariat (rendez-vous), envies (moodboard du client), décorateur (salle), Google Agenda, e-mail, prompt système
 assets/               salle 3D
 static/               photos de l'accueil
 tests/                tests unitaires (pytest)
