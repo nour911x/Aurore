@@ -25,7 +25,7 @@ class FauxService:
         return self
 
     def execute(self):
-        return {"items": self.items} if self.demandes[-1][0] == "list" else {"id": "evt-42"}
+        return {"items": self.items} if self.demandes[-1][0] == "list" else {"id": "evt-42", "hangoutLink": "https://meet.google.com/abc"}
 
 
 @pytest.fixture
@@ -59,7 +59,7 @@ def test_la_fenetre_couvre_demain_et_reste_raisonnable(faux_service, jours, atte
     _, parametres = faux_service.demandes[0]
     debut, fin = (datetime.fromisoformat(parametres[cle]) for cle in ("timeMin", "timeMax"))
 
-    assert (fin - debut).days == attendu
+    assert (fin.date() - debut.date()).days == attendu
 
 
 def test_un_rendez_vous_est_cree_avec_son_rappel_et_son_identifiant_est_rendu(faux_service, monkeypatch):
@@ -75,6 +75,35 @@ def test_un_rendez_vous_est_cree_avec_son_rappel_et_son_identifiant_est_rendu(fa
     assert corps["location"] == "Atelier"
     assert (datetime.fromisoformat(corps["end"]["dateTime"]) - datetime.fromisoformat(corps["start"]["dateTime"])).seconds == 90 * 60
     assert corps["reminders"]["overrides"] == [{"method": "popup", "minutes": 60}]
+
+
+def test_les_occupations_ignorent_les_journees_entieres_et_les_creneaux_disponibles(faux_service):
+    faux_service.items = [
+        {"start": {"dateTime": "2026-12-08T10:00:00+01:00"}, "end": {"dateTime": "2026-12-08T11:30:00+01:00"}, "summary": "Privé"},
+        {"start": {"date": "2026-12-09"}, "end": {"date": "2026-12-10"}},
+        {"start": {"dateTime": "2026-12-08T14:00:00+01:00"}, "end": {"dateTime": "2026-12-08T15:00:00+01:00"}, "transparency": "transparent"}
+    ]
+
+    occupations = google_agenda.occupations(datetime(2026, 12, 8), datetime(2026, 12, 10))
+    debut, fin = occupations[0]
+
+    assert len(occupations) == 1
+    assert debut == datetime.fromisoformat("2026-12-08T10:00:00+01:00").astimezone().replace(tzinfo=None)
+    assert (fin - debut).seconds == 90 * 60
+
+
+def test_une_invitation_demande_un_lien_meet_et_previent_les_invites(faux_service):
+    invites = ["lea@exemple.fr", "", "lea@exemple.fr", "agence@exemple.fr"]
+    resultat = google_agenda.inviter("Point · Léa et Tom", datetime(2026, 12, 8, 10, 0), 60, invites, "Objet : point.")
+    _, parametres = faux_service.demandes[0]
+    corps = parametres["body"]
+
+    assert resultat == {"id": "evt-42", "meet": "https://meet.google.com/abc"}
+    assert parametres["conferenceDataVersion"] == 1
+    assert parametres["sendUpdates"] == "all"
+    assert corps["attendees"] == [{"email": "lea@exemple.fr"}, {"email": "agence@exemple.fr"}]
+    assert corps["conferenceData"]["createRequest"]["conferenceSolutionKey"] == {"type": "hangoutsMeet"}
+    assert corps["description"] == "Objet : point."
 
 
 def test_disponible_demande_les_bibliotheques_et_un_fichier_d_acces(tmp_path, monkeypatch):

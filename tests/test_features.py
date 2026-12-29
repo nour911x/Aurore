@@ -11,8 +11,8 @@ def test_sections_masquees_selon_les_flags():
     assert ("adresses" in InterfaceUtilisateur.sections("inspiration")) == features.VENDOR_RECOMMENDATIONS
 
 
-def test_vues_partagees_en_lecture_seule():
-    assert all(outil.startswith("consulter_") for outil in OUTILS_PAR_ESPACE[CLIENTS])
+def test_vues_partagees_en_lecture_seule_sauf_la_demande_de_rendez_vous():
+    assert all(outil.startswith("consulter_") for outil in OUTILS_PAR_ESPACE[CLIENTS] - {"demander_rdv"})
 
 
 def test_organisateur_garde_au_plus_huit_onglets():

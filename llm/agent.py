@@ -130,7 +130,9 @@ class AgentConversation(Agent):
             consignes += (
                 " Tu es dans une vue partagée en lecture seule : tu consultes et tu expliques, mais tu ne crées, "
                 "ne modifies et ne supprimes rien. Si on te demande un changement, propose de transmettre la demande "
-                "à l'organisateur."
+                "à l'organisateur. Une seule exception : tu peux réserver un rendez-vous avec l'organisateur. "
+                "Vérifie d'abord le créneau avec consulter_creneaux ; s'il est pris, propose les créneaux renvoyés. "
+                "Annonce ensuite le jour, l'heure et l'objet, et attends un « oui » avant demander_rdv."
             )
         elif avec_outils:
             consignes += (

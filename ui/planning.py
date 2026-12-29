@@ -148,7 +148,8 @@ class VuePlanning(Vue):
     @staticmethod
     def details_rdv(rdv, debut):
         return " · ".join(filter(None, [
-            type_rdv(rdv), date_longue(debut), f"{rdv['duree_minutes']} min", rdv["lieu"] or "Lieu à préciser", f"avec {rdv['avec']}" if rdv["avec"] else ""
+            type_rdv(rdv), date_longue(debut), f"{rdv['duree_minutes']} min", rdv["lieu"] or "Lieu à préciser", f"avec {rdv['avec']}" if rdv["avec"] else "",
+            "réservé par le client" if rdv.get("origine") == "client" else ""
         ]))
 
 
@@ -162,6 +163,9 @@ class VuePlanning(Vue):
 
             with st.container(key=f"actions-rdv-{index}", horizontal=True):
                 self.briefing_automatique(rdv)
+
+                if rdv.get("meet"):
+                    st.link_button("Rejoindre la visio", rdv["meet"], icon=":material/videocam:")
                 libelle = "Mettre à jour le briefing" if self.briefing(rdv) else "Préparer le briefing"
 
                 if st.button(libelle, icon=":material/assignment:", key=f"brief_{cle}"):

@@ -27,6 +27,9 @@ class VuesPartagees(Vue):
             with design.ligne(f"rdv-client-{numero}"):
                 design.evenement(rdv["titre"], f"{date_longue(debut)} · {rdv['lieu'] or 'lieu à préciser'}", "event", heure_lisible(debut))
 
+                if rdv.get("meet"):
+                    st.link_button("Rejoindre la visio", rdv["meet"], icon=":material/videocam:")
+
 
     def afficher_recap_client(self):
         donnees = self.ctx.fiche_evenement.donnees
